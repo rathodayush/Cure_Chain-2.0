@@ -6,6 +6,11 @@ const session = require('express-session');
 const config = require('./config/env');
 const { uploadsDir } = require('./middleware/uploadMiddleware');
 const { errorHandler } = require('./middleware/errorMiddleware');
+const {
+    securityHeaders,
+    attachCsrfToken,
+    verifyCsrf
+} = require('./middleware/securityMiddleware');
 
 const authRoutes = require('./routes/authRoutes');
 const donorRoutes = require('./routes/donorRoutes');
@@ -13,6 +18,8 @@ const ngoRoutes = require('./routes/ngoRoutes');
 const adminRoutes = require('./routes/adminRoutes');
 
 const app = express();
+app.disable('x-powered-by');
+app.use(securityHeaders);
 
 app.use(methodOverride('_method'));
 app.use(express.urlencoded({ extended: true }));
@@ -37,6 +44,16 @@ app.use(session({
         maxAge: config.session.maxAgeMs
     }
 }));
+
+// Expose CSRF token to all EJS templates and verify on non-multipart mutations
+// (multipart routes verify CSRF immediately after multer parses req.body)
+app.use(attachCsrfToken);
+app.use((req, res, next) => {
+    if (req.is('multipart/form-data')) {
+        return next();
+    }
+    return verifyCsrf(req, res, next);
+});
 
 // Prevent caching of authenticated pages
 app.use((req, res, next) => {

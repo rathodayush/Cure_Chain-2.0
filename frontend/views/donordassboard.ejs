@@ -165,6 +165,7 @@
 
         <!-- LOGOUT BUTTON -->
         <form action="/logout" method="POST" style="margin-top:5px;">
+          <input type="hidden" name="_csrf" value="<%= csrfToken %>">
           <button class="btn">Logout</button>
         </form>
       </div>
@@ -206,6 +207,7 @@
       <h3>Donate Medicine</h3>
 
       <form action="/donate" method="POST" enctype="multipart/form-data">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
         <input class="input" name="med" placeholder="Medicine Name" required>
         <input class="input" name="type" placeholder="Medicine Type" required>
 

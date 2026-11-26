@@ -208,6 +208,7 @@
 
                 <!-- LOGOUT BUTTON -->
                 <form action="/logout" method="POST" style="margin-top:5px;">
+                    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
                     <button class="btn">Logout</button>
                 </form>
             </div>
@@ -304,17 +305,19 @@
 
                     <% if(n.status !=='approved' ){ %>
 
-                        <a href="/approve-ngo/<%= n.ngo_id %>">
-                            <button class="btn primary">
+                        <form action="/approve-ngo/<%= n.ngo_id %>" method="POST" style="display:inline;">
+                            <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                            <button type="submit" class="btn primary">
                                 Approve NGO
                             </button>
-                        </a>
+                        </form>
                         
-                        <a href="/reject-ngo/<%= n.ngo_id %>">
-                            <button class="btn">
+                        <form action="/reject-ngo/<%= n.ngo_id %>" method="POST" style="display:inline;">
+                            <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                            <button type="submit" class="btn">
                                 Reject
                             </button>
-                        </a>
+                        </form>
 
                     <% } %>
 
@@ -376,17 +379,19 @@
 
                     <% if(d.status !=='approved' ){ %>
 
-                        <a href="/approve-donor/<%= d.donor_id %>">
-                            <button class="btn primary">
+                        <form action="/approve-donor/<%= d.donor_id %>" method="POST" style="display:inline;">
+                            <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                            <button type="submit" class="btn primary">
                                 Approve Donor
                             </button>
-                        </a>
+                        </form>
 
-                        <a href="/reject-donor/<%= d.donor_id %>">
-                            <button class="btn">
+                        <form action="/reject-donor/<%= d.donor_id %>" method="POST" style="display:inline;">
+                            <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                            <button type="submit" class="btn">
                                 Reject
                             </button>
-                        </a>
+                        </form>
 
                     <% } %>
 
@@ -433,21 +438,19 @@
 
                     <% if(m.status==='pending' ){ %>
 
-                        <a href="/approve-medicine/<%= m.id %>">
-
-                            <button class="btn primary">
+                        <form action="/approve-medicine/<%= m.id %>" method="POST" style="display:inline;">
+                            <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                            <button type="submit" class="btn primary">
                                 Approve
                             </button>
+                        </form>
 
-                        </a>
-
-                        <a href="/reject-medicine/<%= m.id %>">
-
-                            <button class="btn">
+                        <form action="/reject-medicine/<%= m.id %>" method="POST" style="display:inline;">
+                            <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                            <button type="submit" class="btn">
                                 Reject
                             </button>
-
-                        </a>
+                        </form>
 
                         <% } %>
 
@@ -492,21 +495,19 @@
 
                     <% if(r.status==='pending' ){ %>
 
-                        <a href="/approve-request/<%= r.id %>">
-
-                            <button class="btn primary">
+                        <form action="/approve-request/<%= r.id %>" method="POST" style="display:inline;">
+                            <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                            <button type="submit" class="btn primary">
                                 Approve Request
                             </button>
+                        </form>
 
-                        </a>
-
-                        <a href="/reject-request/<%= r.id %>">
-
-                            <button class="btn">
+                        <form action="/reject-request/<%= r.id %>" method="POST" style="display:inline;">
+                            <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                            <button type="submit" class="btn">
                                 Reject
                             </button>
-
-                        </a>
+                        </form>
 
                         <% } %>
 

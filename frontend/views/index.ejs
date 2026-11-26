@@ -69,6 +69,7 @@
               <li> <a href="<%= locals.userType === 'donor' ? '/donordass' : '/ngodassboard' %>"><button class="btn btn-success">Dashboard</button></a></li>
               <li>
                 <form action="/logout" method="POST" style="margin:0;">
+                  <input type="hidden" name="_csrf" value="<%= csrfToken %>">
                   <button class="btn btn-outline-danger ms-2" type="submit">Logout</button>
                 </form>
               </li>
@@ -353,6 +354,7 @@
       <div class="footer-section">
         <h3>Feedback</h3>
         <form class="feedback-form" method="POST" action="/">
+          <input type="hidden" name="_csrf" value="<%= csrfToken %>">
           <input type="text" name="name" placeholder="Your Name" required style="border-radius: 1.3rem;">
           <input type="email" name="email" placeholder="Your Email" required style="border-radius: 1.3rem;">
           <textarea name="message" placeholder="Your Feedback..." required style="border-radius: 1.3rem;"></textarea>

@@ -1,6 +1,26 @@
 const { promisePool } = require('../config/database');
+const {
+    hashPassword,
+    verifyAndMigratePassword,
+    sanitizeAccount
+} = require('../utils/password');
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+function regenerateSession(req, setupFn) {
+    return new Promise((resolve, reject) => {
+        const csrfToken = req.session ? req.session.csrfToken : null;
+        req.session.regenerate((err) => {
+            if (err) return reject(err);
+            if (csrfToken) req.session.csrfToken = csrfToken;
+            setupFn();
+            req.session.save((saveErr) => {
+                if (saveErr) return reject(saveErr);
+                resolve();
+            });
+        });
+    });
+}
 
 exports.getHome = (req, res) => {
     if (req.session.user) {
@@ -53,6 +73,11 @@ exports.postRegister = async (req, res) => {
             if (!email || !EMAIL_REGEX.test(email)) {
                 return res.redirect('/usersLogin?error=' + encodeURIComponent('Please enter a valid email address.'));
             }
+            if (!password || password.length < 6) {
+                return res.redirect('/usersLogin?error=' + encodeURIComponent('Password must be at least 6 characters long.'));
+            }
+
+            const hashedPassword = await hashPassword(password);
 
             const [lastRows] = await promisePool.query(
                 'SELECT donor_id FROM donors ORDER BY id DESC LIMIT 1'
@@ -67,7 +92,7 @@ exports.postRegister = async (req, res) => {
                 `INSERT INTO donors
                  (donor_id, name, email, password, phone, address, age, document, status)
                  VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'pending')`,
-                [newId, name, email, password, phone, address, age, document]
+                [newId, name, email, hashedPassword, phone, address, age, document]
             );
 
             return res.redirect('/usersLogin?registeredEmail=' + encodeURIComponent(email));
@@ -78,6 +103,11 @@ exports.postRegister = async (req, res) => {
             if (!email || !EMAIL_REGEX.test(email)) {
                 return res.redirect('/usersLogin?error=' + encodeURIComponent('Please enter a valid email address.'));
             }
+            if (!password || password.length < 6) {
+                return res.redirect('/usersLogin?error=' + encodeURIComponent('Password must be at least 6 characters long.'));
+            }
+
+            const hashedPassword = await hashPassword(password);
 
             const [lastRows] = await promisePool.query(
                 'SELECT ngo_id FROM ngos ORDER BY id DESC LIMIT 1'
@@ -92,7 +122,7 @@ exports.postRegister = async (req, res) => {
                 `INSERT INTO ngos
                  (ngo_id, ngo_name, registration_number, email, password, contact_person, phone, address, description, document, status)
                  VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending')`,
-                [newId, ngo_name, registration_number, email, password, contact_person, phone, address, description, document]
+                [newId, ngo_name, registration_number, email, hashedPassword, contact_person, phone, address, description, document]
             );
 
             return res.redirect('/usersLogin?registeredEmail=' + encodeURIComponent(email));
@@ -113,30 +143,44 @@ exports.postLogin = async (req, res) => {
 
     try {
         const [donorResult] = await promisePool.query(
-            'SELECT * FROM donors WHERE email = ? AND password = ?',
-            [email, password]
+            'SELECT * FROM donors WHERE email = ?',
+            [email]
         );
 
         if (donorResult.length > 0) {
-            if (donorResult[0].status !== 'approved') {
+            const donor = donorResult[0];
+            const valid = await verifyAndMigratePassword(password, donor.password, 'donors', 'id', donor.id);
+            if (!valid) {
+                return res.redirect('/usersLogin?error=' + encodeURIComponent('Invalid Email or Password'));
+            }
+            if (donor.status !== 'approved') {
                 return res.redirect('/usersLogin?error=' + encodeURIComponent('Admin approval pending. Please wait until your account is verified.'));
             }
-            req.session.user = donorResult[0];
-            req.session.type = 'donor';
+            await regenerateSession(req, () => {
+                req.session.user = sanitizeAccount(donor);
+                req.session.type = 'donor';
+            });
             return res.redirect('/donordass');
         }
 
         const [ngoResult] = await promisePool.query(
-            'SELECT * FROM ngos WHERE email = ? AND password = ?',
-            [email, password]
+            'SELECT * FROM ngos WHERE email = ?',
+            [email]
         );
 
         if (ngoResult.length > 0) {
-            if (ngoResult[0].status !== 'approved') {
+            const ngo = ngoResult[0];
+            const valid = await verifyAndMigratePassword(password, ngo.password, 'ngos', 'id', ngo.id);
+            if (!valid) {
+                return res.redirect('/usersLogin?error=' + encodeURIComponent('Invalid Email or Password'));
+            }
+            if (ngo.status !== 'approved') {
                 return res.redirect('/usersLogin?error=' + encodeURIComponent('Admin approval pending. Please wait until your account is verified.'));
             }
-            req.session.user = ngoResult[0];
-            req.session.type = 'ngo';
+            await regenerateSession(req, () => {
+                req.session.user = sanitizeAccount(ngo);
+                req.session.type = 'ngo';
+            });
             return res.redirect('/ngodassboard');
         }
 
@@ -154,7 +198,10 @@ exports.getUpdatePassword = (req, res) => {
 exports.postUpdatePassword = async (req, res) => {
     const { old_pass, reset_email, npassword, cpassword } = req.body;
 
-    if (!npassword || npassword !== cpassword) {
+    if (!npassword || npassword.length < 6) {
+        return res.send('New password must be at least 6 characters long');
+    }
+    if (npassword !== cpassword) {
         return res.send('Passwords do not match');
     }
 
@@ -165,15 +212,18 @@ exports.postUpdatePassword = async (req, res) => {
         );
 
         if (donorResult.length > 0) {
-            if (donorResult[0].status !== 'approved') {
+            const donor = donorResult[0];
+            if (donor.status !== 'approved') {
                 return res.send('Admin approval pending');
             }
-            if (donorResult[0].password !== old_pass) {
+            const valid = await verifyAndMigratePassword(old_pass, donor.password, 'donors', 'id', donor.id);
+            if (!valid) {
                 return res.send('Old password incorrect');
             }
+            const hashed = await hashPassword(npassword);
             await promisePool.query(
-                'UPDATE donors SET password = ? WHERE email = ?',
-                [npassword, reset_email]
+                'UPDATE donors SET password = ? WHERE id = ?',
+                [hashed, donor.id]
             );
             return res.send('Password updated successfully');
         }
@@ -184,15 +234,18 @@ exports.postUpdatePassword = async (req, res) => {
         );
 
         if (ngoResult.length > 0) {
-            if (ngoResult[0].status !== 'approved') {
+            const ngo = ngoResult[0];
+            if (ngo.status !== 'approved') {
                 return res.send('Admin approval pending');
             }
-            if (ngoResult[0].password !== old_pass) {
+            const valid = await verifyAndMigratePassword(old_pass, ngo.password, 'ngos', 'id', ngo.id);
+            if (!valid) {
                 return res.send('Old password incorrect');
             }
+            const hashed = await hashPassword(npassword);
             await promisePool.query(
-                'UPDATE ngos SET password = ? WHERE email = ?',
-                [npassword, reset_email]
+                'UPDATE ngos SET password = ? WHERE id = ?',
+                [hashed, ngo.id]
             );
             return res.send('Password updated successfully');
         }
@@ -205,15 +258,11 @@ exports.postUpdatePassword = async (req, res) => {
 };
 
 exports.postLogout = (req, res) => {
-    if (req.session.admin) {
-        req.session.destroy(() => {
-            res.redirect('/adminlogin');
-        });
-    } else {
-        req.session.destroy(() => {
-            res.redirect('/usersLogin');
-        });
-    }
+    const isAdmin = Boolean(req.session && req.session.admin);
+    req.session.destroy(() => {
+        res.clearCookie('connect.sid');
+        res.redirect(isAdmin ? '/adminlogin' : '/usersLogin');
+    });
 };
 
 exports.getAdminLogin = (req, res) => {
@@ -228,13 +277,19 @@ exports.postAdminLogin = async (req, res) => {
 
     try {
         const [result] = await promisePool.query(
-            'SELECT * FROM admins WHERE email = ? AND password = ?',
-            [email, password]
+            'SELECT * FROM admins WHERE email = ?',
+            [email]
         );
 
         if (result.length > 0) {
-            req.session.admin = result[0];
-            return res.redirect('/admindass');
+            const admin = result[0];
+            const valid = await verifyAndMigratePassword(password, admin.password, 'admins', 'admin_id', admin.admin_id);
+            if (valid) {
+                await regenerateSession(req, () => {
+                    req.session.admin = sanitizeAccount(admin);
+                });
+                return res.redirect('/admindass');
+            }
         }
 
         return res.redirect('/adminlogin?error=' + encodeURIComponent('Invalid Email or Password'));

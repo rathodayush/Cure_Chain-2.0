@@ -196,6 +196,7 @@
         </p>
 
         <form action="/logout" method="POST" style="margin-top:5px;">
+          <input type="hidden" name="_csrf" value="<%= csrfToken %>">
           <button class="btn">Logout</button>
         </form>
       </div>
@@ -280,13 +281,12 @@
 
               <% } else { %>
 
-                <a href="/send-request/<%= r.id %>">
-
-                  <button class="btn primary">
+                <form action="/send-request/<%= r.id %>" method="POST" style="display:inline;">
+                  <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                  <button type="submit" class="btn primary">
                     Request Medicine
                   </button>
-
-                </a>
+                </form>
 
                 <% } %>
 

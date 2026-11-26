@@ -79,19 +79,7 @@ function checkDocument() {
 //     window.location.href = "login.html";
 // };
 
-// add admin system 
+// Admin authentication is handled server-side via POST /admin-login
 
-function loginAdmin() {
-  let email = document.getElementById("email").value.trim();
-  let pass = document.getElementById("password").value.trim();
-
-  if (email === "rathodayush361@gmail.com" && pass === "ayush361@") {
-    window.location.href = "admin-panel.html";
-  } else {
-    document.getElementById("error").style.display = "block";
-
-
-  }
-};
 
 

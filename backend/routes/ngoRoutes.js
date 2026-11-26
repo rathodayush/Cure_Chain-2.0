@@ -4,6 +4,6 @@ const ngoController = require('../controllers/ngoController');
 const { requireNGO } = require('../middleware/authMiddleware');
 
 router.get('/ngodassboard', requireNGO, ngoController.getDashboard);
-router.get('/send-request/:id', requireNGO, ngoController.sendRequest);
+router.post('/send-request/:id', requireNGO, ngoController.sendRequest);
 
 module.exports = router;

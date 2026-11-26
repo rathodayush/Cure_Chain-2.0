@@ -66,6 +66,7 @@
 
     <!-- LOGIN FIRST (Default Page) -->
     <form action="/login" method="post">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
       <input type="hidden" name="type" value="login">
       <div id="loginSection" class="form-box">
         <h4 class="mb-3">Login</h4>
@@ -101,6 +102,7 @@
 
       <!-- DONOR FORM -->
       <form action="usersLogin" method="post" id="donorFormReal" enctype="multipart/form-data">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
         <input type="hidden" name="type" value="donor">
         <div id="donorForm">
           <h5 class="mb-4 mt-4">Register As a Donor</h5>
@@ -142,6 +144,7 @@
 
       <!-- NGO FORM -->
       <form action="usersLogin" method="post" id="ngoFormReal" enctype="multipart/form-data">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
         <input type="hidden" name="type" value="ngo">
         <div id="ngoForm" style="display:none;">
           <h5 class="mb-4 mt-4">Register Your NGO</h5>
