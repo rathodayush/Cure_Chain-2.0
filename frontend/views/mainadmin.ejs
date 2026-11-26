@@ -516,6 +516,44 @@
                 <% }) %>
 
         </div>
+        <!-- STOCK -->
+
+        <div id="stockSection" class="section" style="display:none;">
+
+            <h2>Medicine Stock</h2>
+
+            <% medicines.filter(m => m.status === 'approved').forEach(m=> { %>
+
+                <div class="card">
+
+                    <img src="/uploads/<%= m.image %>" width="120" style="border-radius:10px;">
+
+                    <p>
+                        <strong>
+                            <%= m.medicine_name %>
+                        </strong>
+                    </p>
+
+                    <p>Type : <%= m.medicine_type %>
+                    </p>
+
+                    <p>Quantity : <%= m.quantity %>
+                    </p>
+
+                    <p>Expiry : <%= m.expiry_date %>
+                    </p>
+
+                    <p>Donor Name : <%= m.name %>
+                    </p>
+
+                    <p style="color: green; font-weight: bold;">✅ Approved</p>
+
+                </div>
+
+            <% }) %>
+
+        </div>
+
         <!-- PROFILE -->
 
         <div id="profileSection" class="section" style="display:none;">
@@ -590,6 +628,10 @@
 
                 if (name === "profile") {
                     document.getElementById("profileSection").style.display = "block";
+                }
+
+                if (name === "stock") {
+                    document.getElementById("stockSection").style.display = "block";
                 }
 
             });

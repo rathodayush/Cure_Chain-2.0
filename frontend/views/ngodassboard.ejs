@@ -335,26 +335,41 @@
 
     <!-- COMPLETED -->
     <div id="completed" class="card" style="display:none;">
-      <h3>Completed</h3>
+      <h3>Completed Deliveries</h3>
+
+      <% if (completed.length === 0) { %>
+        <p>No completed deliveries yet.</p>
+      <% } %>
 
       <% completed.forEach(c=> { %>
-        <p>
-          <%= c.med %> - <%= c.qty %>
-        </p>
-        <% }) %>
+        <div class="card">
+          <strong><%= c.medicine_name %></strong>
+          <p>Quantity : <%= c.quantity %></p>
+          <p>Donor : <%= c.donor_name %></p>
+          <p style="color: green; font-weight: bold;">✅ Completed</p>
+        </div>
+      <% }) %>
 
     </div>
 
 
     <!-- STOCK -->
     <div id="stock" class="card" style="display:none;">
-      <h3>Stock</h3>
+      <h3>Stock (Approved Medicines)</h3>
+
+      <% if (stock.length === 0) { %>
+        <p>No stock items yet.</p>
+      <% } %>
 
       <% stock.forEach(s=> { %>
-        <p>
-          <%= s.med %> - <%= s.total %>
-        </p>
-        <% }) %>
+        <div class="card">
+          <strong><%= s.medicine_name %></strong>
+          <p>Quantity : <%= s.quantity %></p>
+          <p>Donor : <%= s.donor_name %></p>
+          <p>Phone : <%= s.phone %></p>
+          <p>Address : <%= s.address %></p>
+        </div>
+      <% }) %>
 
     </div>
 
@@ -403,6 +418,13 @@ function showTab(tabId, btn){
     // active add
     btn.classList.add('active');
 }
+
+// Show errors/success from query params
+window.addEventListener('DOMContentLoaded', () => {
+    const urlParams = new URLSearchParams(window.location.search);
+    const errorMsg = urlParams.get('error');
+    if (errorMsg) alert(errorMsg);
+});
 
 
 </script>

@@ -29,7 +29,13 @@ app.use(express.json());
 app.set('view engine', 'ejs');
 app.set('views', path.join(__dirname, '../frontend/views'));
 app.use(express.static(path.join(__dirname, '../frontend/public')));
-app.use('/uploads', express.static(uploadsDir));
+// Serve uploads behind authentication (donor, NGO, or admin must be logged in)
+app.use('/uploads', (req, res, next) => {
+    if (req.session && (req.session.user || req.session.admin)) {
+        return next();
+    }
+    return res.status(401).send('Unauthorized');
+}, express.static(uploadsDir));
 
 // Session configuration
 app.use(session({

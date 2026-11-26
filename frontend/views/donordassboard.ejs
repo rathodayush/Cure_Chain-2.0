@@ -290,6 +290,24 @@
 
 </div>
 
+    <!-- COMPLETED -->
+    <div id="completed" class="card" style="display:none;">
+      <h3>Completed Donations</h3>
+
+      <% if (completedDonations.length === 0) { %>
+        <p>No completed donations yet.</p>
+      <% } %>
+
+      <% completedDonations.forEach(c => { %>
+        <div class="card">
+          <h3><%= c.medicine_name %></h3>
+          <p>Quantity : <%= c.quantity %></p>
+          <p>NGO : <%= c.ngo_name %></p>
+          <p style="color: green; font-weight: bold;">✅ Completed</p>
+        </div>
+      <% }) %>
+    </div>
+
     <!-- PROFILE -->
     <div id="profile" class="card" style="display:none;">
       <h3>Profile</h3>
@@ -320,6 +338,7 @@ function showTab(tabId, btn) {
     document.getElementById('donate').style.display = "none";
     document.getElementById('mydonations').style.display = "none";
     document.getElementById('requested').style.display = "none";
+    document.getElementById('completed').style.display = "none";
     document.getElementById('profile').style.display = "none";
 
     // active tab remove

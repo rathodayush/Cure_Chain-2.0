@@ -109,7 +109,7 @@
           <p>Create an account to start donating medicines safely</p>
           <input class="form-control mt-2 mb-2" name="name" placeholder="Donor Name" autocomplete="name" required>
           <input class="form-control mt-2 mb-2" id="donorEmailInput" name="email" type="email" placeholder="Email" autocomplete="username" required>
-          <div id="donorEmailError" class="text-danger" style="display:none; font-size:13px; margin-top:-5px; margin-bottom:10px;">Email must end with .com</div>
+          <div id="donorEmailError" class="text-danger" style="display:none; font-size:13px; margin-top:-5px; margin-bottom:10px;">Please enter a valid email address</div>
 
           <div class="row g-3 mt-2">
             <div class="col-6"><input class="form-control" name="password" type="password" placeholder="Password" autocomplete="new-password" required></div>
@@ -156,7 +156,7 @@
           </div>
 
           <input class="form-control mt-3" id="ngoEmailInput" type="email" placeholder="Email" name="email" autocomplete="username" required>
-          <div id="ngoEmailError" class="text-danger" style="display:none; font-size:13px; margin-top:2px;">Email must end with .com</div>
+          <div id="ngoEmailError" class="text-danger" style="display:none; font-size:13px; margin-top:2px;">Please enter a valid email address</div>
 
           <div class="row g-2 mt-2">
             <div class="col-6"><input class="form-control" type="password" placeholder="Password" name="password" autocomplete="new-password" required></div>
@@ -430,9 +430,11 @@
         const errorDiv = document.getElementById(errorId);
         if (input && errorDiv) {
           input.addEventListener('input', () => {
-            if (input.value.length > 0 && !input.value.endsWith('.com')) {
+            const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+            if (input.value.length > 0 && !emailRegex.test(input.value)) {
               errorDiv.style.display = 'block';
-              input.setCustomValidity('Email must end with .com');
+              errorDiv.textContent = 'Please enter a valid email address';
+              input.setCustomValidity('Please enter a valid email address');
             } else {
               errorDiv.style.display = 'none';
               input.setCustomValidity('');

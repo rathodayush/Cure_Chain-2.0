@@ -21,10 +21,25 @@ exports.getDashboard = async (req, res) => {
             [donor_id]
         );
 
+        // Completed donations (requests that are completed)
+        const [completedDonations] = await promisePool.query(
+            `SELECT requests.status,
+                    medicines.medicine_name,
+                    medicines.quantity,
+                    ngos.ngo_name
+             FROM requests
+             JOIN medicines ON requests.medicine_id = medicines.id
+             JOIN ngos ON requests.ngo_id = ngos.ngo_id
+             WHERE medicines.donor_id = ?
+               AND requests.status = 'completed'`,
+            [donor_id]
+        );
+
         res.render('donordassboard', {
             user: req.session.user,
             medicines,
-            requestedMedicines
+            requestedMedicines,
+            completedDonations
         });
     } catch (err) {
         console.error('Donor dashboard error:', err.message);
@@ -38,24 +53,24 @@ exports.postDonate = async (req, res) => {
         const donor_id = req.session.user.donor_id;
 
         if (!req.file) {
-            return res.send("<script>alert('Please upload a medicine image'); window.location.href='/donordass';</script>");
+            return res.redirect('/donordass?error=' + encodeURIComponent('Please upload a medicine image.'));
         }
 
         const expiry = new Date(exp);
         if (Number.isNaN(expiry.getTime())) {
-            return res.send("<script>alert('Invalid expiry date'); window.location.href='/donordass';</script>");
+            return res.redirect('/donordass?error=' + encodeURIComponent('Invalid expiry date.'));
         }
 
         const minExpiry = new Date();
         minExpiry.setMonth(minExpiry.getMonth() + 5);
 
         if (expiry <= minExpiry) {
-            return res.send("<script>alert('Medicine expiry must be at least 5 months ahead'); window.location.href='/donordass';</script>");
+            return res.redirect('/donordass?error=' + encodeURIComponent('Medicine expiry must be at least 5 months ahead.'));
         }
 
         const quantity = parseInt(qty, 10);
         if (Number.isNaN(quantity) || quantity <= 0) {
-            return res.send("<script>alert('Invalid quantity'); window.location.href='/donordass';</script>");
+            return res.redirect('/donordass?error=' + encodeURIComponent('Invalid quantity.'));
         }
 
         await promisePool.query(
@@ -65,7 +80,7 @@ exports.postDonate = async (req, res) => {
             [med, type, quantity, exp, desc, req.file.filename, donor_id]
         );
 
-        res.redirect('/donordass');
+        res.redirect('/donordass?success=' + encodeURIComponent('Medicine donated successfully!'));
     } catch (err) {
         console.error('Donate error:', err.message);
         res.status(500).send('Medicine insert error');
