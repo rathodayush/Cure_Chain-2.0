@@ -1,15 +1,11 @@
-<<<<<<< HEAD
-# Cure_Chain
-medicine donation and request portal
+# Cure_Chain 2.0
 
-# for NGOs
-request for medicine and get a proper medicine 
- 
-# open and change
-# add today header tag
-#new cahnge
+Medicine donation and request portal connecting medicine donors with verified NGOs so usable medicines can reach people in need.
 
-=======
-# Cure_Chain-2.0
-my project here backend and fronted 
->>>>>>> 174079c4b5694b89b9e1e2d67471f56f970dc924
+## Overview
+
+- **Backend:** Node.js, Express.js, MySQL (`mysql2`), `express-session`, `multer`
+- **Frontend:** HTML, CSS, JavaScript, EJS templates (`frontend/views/` and `frontend/public/`)
+- **Roles:** Donor, NGO, Admin
+
+> Detailed audit findings and the phased improvement roadmap are documented in [PROJECT_AUDIT.md](./PROJECT_AUDIT.md).
