@@ -1,3 +1,4 @@
+const config = require('../config/env');
 const { promisePool } = require('../config/database');
 const {
     hashPassword,
@@ -259,9 +260,33 @@ exports.postUpdatePassword = async (req, res) => {
 
 exports.postLogout = (req, res) => {
     const isAdmin = Boolean(req.session && req.session.admin);
-    req.session.destroy(() => {
-        res.clearCookie('connect.sid');
-        res.redirect(isAdmin ? '/adminlogin' : '/usersLogin');
+    const redirectTarget = isAdmin ? '/adminlogin' : '/usersLogin';
+    const cookieOptions = {
+        path: '/',
+        httpOnly: true,
+        sameSite: 'lax',
+        secure: config.nodeEnv === 'production'
+    };
+
+    res.set('Cache-Control', 'no-store, no-cache, must-revalidate, private');
+    res.set('Pragma', 'no-cache');
+    res.set('Expires', '0');
+
+    if (!req.session) {
+        res.clearCookie('connect.sid', cookieOptions);
+        return res.redirect(redirectTarget);
+    }
+
+    req.session.admin = null;
+    req.session.user = null;
+    req.session.type = null;
+
+    req.session.destroy((err) => {
+        if (err) {
+            console.error('Logout session destroy error:', err.message);
+        }
+        res.clearCookie('connect.sid', cookieOptions);
+        res.redirect(redirectTarget);
     });
 };
 

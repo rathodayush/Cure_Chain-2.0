@@ -5,6 +5,13 @@ const { requireAdmin } = require('../middleware/authMiddleware');
 
 router.get('/admindass', requireAdmin, adminController.getDashboard);
 
+router.get('/api/admin/session', requireAdmin, (req, res) => {
+    res.set('Cache-Control', 'no-store, no-cache, must-revalidate, private');
+    res.set('Pragma', 'no-cache');
+    res.set('Expires', '0');
+    res.status(200).json({ authenticated: true, adminId: req.session.admin.admin_id });
+});
+
 router.post('/approve-donor/:id', requireAdmin, adminController.approveDonor);
 router.post('/reject-donor/:id', requireAdmin, adminController.rejectDonor);
 

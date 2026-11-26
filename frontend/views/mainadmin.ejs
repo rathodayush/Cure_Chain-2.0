@@ -638,6 +638,37 @@
 
         });
 
+        async function revalidateAdminSession() {
+            document.body.style.visibility = "hidden";
+            try {
+                const res = await fetch("/api/admin/session", {
+                    method: "GET",
+                    credentials: "same-origin",
+                    cache: "no-store",
+                    headers: { "Accept": "application/json" }
+                });
+                if (!res.ok) {
+                    document.body.innerHTML = "";
+                    window.location.replace("/adminlogin");
+                    return;
+                }
+                document.body.style.visibility = "visible";
+            } catch (err) {
+                document.body.innerHTML = "";
+                window.location.replace("/adminlogin");
+            }
+        }
+
+        window.addEventListener("pageshow", (event) => {
+            const navEntries = window.performance && performance.getEntriesByType
+                ? performance.getEntriesByType("navigation")
+                : [];
+            const isBackForward = navEntries.length > 0 && navEntries[0].type === "back_forward";
+            if (event.persisted || isBackForward) {
+                revalidateAdminSession();
+            }
+        });
+
     </script>
 </body>
 

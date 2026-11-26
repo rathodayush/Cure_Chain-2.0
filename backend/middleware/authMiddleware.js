@@ -30,9 +30,18 @@ function requireNGO(req, res, next) {
 
 /**
  * Ensures an admin is logged in.
+ * Returns 401 JSON for API/AJAX requests and redirects to /adminlogin for page requests.
  */
 function requireAdmin(req, res, next) {
-    if (!req.session || !req.session.admin) {
+    if (!req.session || !req.session.admin || !req.session.admin.admin_id) {
+        const isApiRequest =
+            req.originalUrl.startsWith('/api/') ||
+            req.xhr ||
+            (req.headers.accept && req.headers.accept.includes('application/json'));
+
+        if (isApiRequest) {
+            return res.status(401).json({ authenticated: false, error: 'Unauthorized' });
+        }
         return res.redirect('/adminlogin');
     }
     next();
