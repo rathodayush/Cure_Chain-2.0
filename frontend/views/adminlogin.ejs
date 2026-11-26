@@ -83,7 +83,6 @@
         }
 
         .login-box{
-            position:relative;
             width:350px;
             margin:80px auto;
             padding:30px;
@@ -94,20 +93,21 @@
         }
 
         .back-home-btn{
-            position:absolute;
-            top:14px;
-            left:14px;
+            position:fixed;
+            top:20px;
+            left:20px;
+            width:40px;
+            height:40px;
             display:inline-flex;
             align-items:center;
-            gap:5px;
-            padding:6px 10px;
-            border-radius:8px;
+            justify-content:center;
+            border-radius:50%;
             background:#eef9fe;
             color:#0077a3;
             text-decoration:none;
-            font-size:13px;
-            font-weight:600;
+            box-shadow:0 2px 6px rgba(0,0,0,0.1);
             transition:background 0.2s, color 0.2s;
+            z-index:1000;
         }
 
         .back-home-btn:hover{
@@ -145,17 +145,16 @@
 
 <body>
 
+    <a href="/" class="back-home-btn" title="Back to Home" aria-label="Back to Home">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="19" y1="12" x2="5" y2="12"></line>
+            <polyline points="12 19 5 12 12 5"></polyline>
+        </svg>
+    </a>
+
     <div class="login-box">
 
-        <a href="/" class="back-home-btn" title="Back to Home" aria-label="Back to Home">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <line x1="19" y1="12" x2="5" y2="12"></line>
-                <polyline points="12 19 5 12 12 5"></polyline>
-            </svg>
-            Home
-        </a>
-
-        <h2 style="margin-top:20px;">
+        <h2>
             <span style="color:#00BFFF;">CureChain</span> Admin
         </h2>
 
