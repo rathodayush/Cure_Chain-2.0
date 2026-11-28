@@ -1,8 +1,19 @@
+function isApiRequest(req) {
+    return (
+        req.originalUrl.startsWith('/api/') ||
+        req.xhr ||
+        (req.headers.accept && req.headers.accept.includes('application/json'))
+    );
+}
+
 /**
  * Ensures any user (donor or NGO) is logged in.
  */
 function requireAuth(req, res, next) {
     if (!req.session || !req.session.user) {
+        if (isApiRequest(req)) {
+            return res.status(401).json({ authenticated: false, error: 'Unauthorized' });
+        }
         return res.redirect('/usersLogin');
     }
     next();
@@ -13,7 +24,20 @@ function requireAuth(req, res, next) {
  */
 function requireDonor(req, res, next) {
     if (!req.session || !req.session.user || req.session.type !== 'donor') {
-        return res.redirect('/usersLogin');
+        if (isApiRequest(req)) {
+            const status = req.session && req.session.user ? 403 : 401;
+            return res.status(status).json({
+                authenticated: false,
+                error: status === 403 ? 'Forbidden: Donor access only' : 'Unauthorized'
+            });
+        }
+        if (req.session && req.session.user && req.session.type === 'ngo') {
+            return res.redirect('/ngodassboard');
+        }
+        if (req.session && req.session.admin) {
+            return res.redirect('/admindass');
+        }
+        return res.redirect('/usersLogin?role=donor');
     }
     next();
 }
@@ -23,7 +47,20 @@ function requireDonor(req, res, next) {
  */
 function requireNGO(req, res, next) {
     if (!req.session || !req.session.user || req.session.type !== 'ngo') {
-        return res.redirect('/usersLogin');
+        if (isApiRequest(req)) {
+            const status = req.session && req.session.user ? 403 : 401;
+            return res.status(status).json({
+                authenticated: false,
+                error: status === 403 ? 'Forbidden: NGO access only' : 'Unauthorized'
+            });
+        }
+        if (req.session && req.session.user && req.session.type === 'donor') {
+            return res.redirect('/donordass');
+        }
+        if (req.session && req.session.admin) {
+            return res.redirect('/admindass');
+        }
+        return res.redirect('/usersLogin?role=ngo');
     }
     next();
 }
@@ -34,12 +71,7 @@ function requireNGO(req, res, next) {
  */
 function requireAdmin(req, res, next) {
     if (!req.session || !req.session.admin || !req.session.admin.admin_id) {
-        const isApiRequest =
-            req.originalUrl.startsWith('/api/') ||
-            req.xhr ||
-            (req.headers.accept && req.headers.accept.includes('application/json'));
-
-        if (isApiRequest) {
+        if (isApiRequest(req)) {
             return res.status(401).json({ authenticated: false, error: 'Unauthorized' });
         }
         return res.redirect('/adminlogin');

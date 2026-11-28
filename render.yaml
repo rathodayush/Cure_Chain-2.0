@@ -1,0 +1,30 @@
+services:
+  - type: web
+    name: curechain
+    runtime: node
+    rootDir: backend
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /healthz
+    autoDeploy: true
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: SESSION_SECRET
+        generateValue: true
+      - key: DB_HOST
+        sync: false
+      - key: DB_PORT
+        value: "3306"
+      - key: DB_USER
+        sync: false
+      - key: DB_PASSWORD
+        sync: false
+      - key: DB_NAME
+        value: curechain
+      - key: DB_SSL
+        value: "true"
+      - key: UPLOADS_DIR
+        value: /var/data/uploads
+    # Note: Attach a Render Persistent Disk (mount path: /var/data/uploads) on paid plans
+    # so uploaded Aadhaar documents and medicine photos persist across deploys.

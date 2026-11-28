@@ -19,6 +19,7 @@ const adminRoutes = require('./routes/adminRoutes');
 
 const app = express();
 app.disable('x-powered-by');
+app.set('trust proxy', 1);
 app.use(securityHeaders);
 
 app.use(methodOverride('_method'));
@@ -67,6 +68,11 @@ app.use((req, res, next) => {
     res.set('Pragma', 'no-cache');
     res.set('Expires', '0');
     next();
+});
+
+// Health check endpoint for Render
+app.get('/healthz', (req, res) => {
+    res.status(200).json({ ok: true });
 });
 
 // Routes

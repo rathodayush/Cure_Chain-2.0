@@ -426,6 +426,37 @@ window.addEventListener('DOMContentLoaded', () => {
     if (errorMsg) alert(errorMsg);
 });
 
+async function revalidateNgoSession() {
+    document.body.style.visibility = "hidden";
+    try {
+        const res = await fetch("/api/ngo/session", {
+            method: "GET",
+            credentials: "same-origin",
+            cache: "no-store",
+            headers: { "Accept": "application/json" }
+        });
+        if (!res.ok) {
+            document.body.innerHTML = "";
+            window.location.replace("/usersLogin");
+            return;
+        }
+        document.body.style.visibility = "visible";
+    } catch (err) {
+        document.body.innerHTML = "";
+        window.location.replace("/usersLogin");
+    }
+}
+
+window.addEventListener("pageshow", (event) => {
+    const navEntries = window.performance && performance.getEntriesByType
+        ? performance.getEntriesByType("navigation")
+        : [];
+    const isBackForward = navEntries.length > 0 && navEntries[0].type === "back_forward";
+    if (event.persisted || isBackForward) {
+        revalidateNgoSession();
+    }
+});
+
 
 </script>
 
@@ -495,6 +526,7 @@ window.addEventListener('DOMContentLoaded', () => {
 
 
 
+<%- include('partials/siteFooter') %>
 </body>
 
 </html>

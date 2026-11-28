@@ -8,6 +8,44 @@ const {
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
+function normalizeRole(value) {
+    if (typeof value !== 'string') return null;
+    const normalized = value.trim().toLowerCase();
+    return (normalized === 'donor' || normalized === 'ngo') ? normalized : null;
+}
+
+async function authenticateAccount(table, idColumn, email, password) {
+    const [rows] = await promisePool.query(
+        `SELECT * FROM ${table} WHERE email = ?`,
+        [email]
+    );
+    if (rows.length === 0) {
+        return { found: false };
+    }
+    const account = rows[0];
+    const valid = await verifyAndMigratePassword(password, account.password, table, idColumn, account[idColumn]);
+    if (!valid) {
+        return { found: true, valid: false };
+    }
+    return { found: true, valid: true, approved: account.status === 'approved', account };
+}
+
+async function completeRoleLogin(req, res, auth, role, redirectBase, sep) {
+    if (!auth.valid) {
+        res.redirect(`${redirectBase}${sep}error=` + encodeURIComponent('Invalid Email or Password'));
+        return;
+    }
+    if (!auth.approved) {
+        res.redirect(`${redirectBase}${sep}error=` + encodeURIComponent('Admin approval pending. Please wait until your account is verified.'));
+        return;
+    }
+    await regenerateSession(req, () => {
+        req.session.user = sanitizeAccount(auth.account);
+        req.session.type = role;
+    });
+    res.redirect(role === 'donor' ? '/donordass' : '/ngodassboard');
+}
+
 function regenerateSession(req, setupFn) {
     return new Promise((resolve, reject) => {
         const csrfToken = req.session ? req.session.csrfToken : null;
@@ -61,21 +99,29 @@ exports.getUsersLogin = (req, res) => {
             return res.redirect('/ngodassboard');
         }
     }
-    res.render('mainlogin');
+    const selectedRole = normalizeRole(req.query.role);
+    res.render('mainlogin', { selectedRole });
 };
 
 exports.postRegister = async (req, res) => {
     const { type } = req.body;
+    const selectedRole = normalizeRole(req.body.selectedRole);
+    const redirectBase = selectedRole ? `/usersLogin?role=${selectedRole}` : '/usersLogin';
+    const sep = selectedRole ? '&' : '?';
     const document = req.file ? req.file.filename : null;
+
+    if (selectedRole && type !== selectedRole) {
+        return res.redirect(`${redirectBase}${sep}error=` + encodeURIComponent(`Invalid registration type for ${selectedRole.toUpperCase()} portal.`));
+    }
 
     try {
         if (type === 'donor') {
             const { name, email, password, phone, address, age } = req.body;
             if (!email || !EMAIL_REGEX.test(email)) {
-                return res.redirect('/usersLogin?error=' + encodeURIComponent('Please enter a valid email address.'));
+                return res.redirect(`${redirectBase}${sep}error=` + encodeURIComponent('Please enter a valid email address.'));
             }
             if (!password || password.length < 6) {
-                return res.redirect('/usersLogin?error=' + encodeURIComponent('Password must be at least 6 characters long.'));
+                return res.redirect(`${redirectBase}${sep}error=` + encodeURIComponent('Password must be at least 6 characters long.'));
             }
 
             const hashedPassword = await hashPassword(password);
@@ -96,16 +142,16 @@ exports.postRegister = async (req, res) => {
                 [newId, name, email, hashedPassword, phone, address, age, document]
             );
 
-            return res.redirect('/usersLogin?registeredEmail=' + encodeURIComponent(email));
+            return res.redirect(`${redirectBase}${sep}registeredEmail=` + encodeURIComponent(email));
         }
 
         if (type === 'ngo') {
             const { ngo_name, registration_number, email, password, contact_person, phone, address, description } = req.body;
             if (!email || !EMAIL_REGEX.test(email)) {
-                return res.redirect('/usersLogin?error=' + encodeURIComponent('Please enter a valid email address.'));
+                return res.redirect(`${redirectBase}${sep}error=` + encodeURIComponent('Please enter a valid email address.'));
             }
             if (!password || password.length < 6) {
-                return res.redirect('/usersLogin?error=' + encodeURIComponent('Password must be at least 6 characters long.'));
+                return res.redirect(`${redirectBase}${sep}error=` + encodeURIComponent('Password must be at least 6 characters long.'));
             }
 
             const hashedPassword = await hashPassword(password);
@@ -126,69 +172,64 @@ exports.postRegister = async (req, res) => {
                 [newId, ngo_name, registration_number, email, hashedPassword, contact_person, phone, address, description, document]
             );
 
-            return res.redirect('/usersLogin?registeredEmail=' + encodeURIComponent(email));
+            return res.redirect(`${redirectBase}${sep}registeredEmail=` + encodeURIComponent(email));
         }
 
-        return res.redirect('/usersLogin?error=' + encodeURIComponent('Invalid registration type.'));
+        return res.redirect(`${redirectBase}${sep}error=` + encodeURIComponent('Invalid registration type.'));
     } catch (err) {
         console.error('Registration error:', err.message);
         const msg = type === 'ngo'
             ? 'Error registering NGO. Email or registration number might already be in use.'
             : 'Error registering donor. Email might already be in use.';
-        return res.redirect('/usersLogin?error=' + encodeURIComponent(msg));
+        return res.redirect(`${redirectBase}${sep}error=` + encodeURIComponent(msg));
     }
 };
 
 exports.postLogin = async (req, res) => {
     const { email, password } = req.body;
+    const expectedRole = normalizeRole(req.body.role);
+    const redirectBase = expectedRole ? `/usersLogin?role=${expectedRole}` : '/usersLogin';
+    const sep = expectedRole ? '&' : '?';
 
     try {
-        const [donorResult] = await promisePool.query(
-            'SELECT * FROM donors WHERE email = ?',
-            [email]
-        );
-
-        if (donorResult.length > 0) {
-            const donor = donorResult[0];
-            const valid = await verifyAndMigratePassword(password, donor.password, 'donors', 'id', donor.id);
-            if (!valid) {
-                return res.redirect('/usersLogin?error=' + encodeURIComponent('Invalid Email or Password'));
+        if (expectedRole === 'donor') {
+            const donorAuth = await authenticateAccount('donors', 'id', email, password);
+            if (donorAuth.found) {
+                return await completeRoleLogin(req, res, donorAuth, 'donor', redirectBase, sep);
             }
-            if (donor.status !== 'approved') {
-                return res.redirect('/usersLogin?error=' + encodeURIComponent('Admin approval pending. Please wait until your account is verified.'));
+            const ngoAuth = await authenticateAccount('ngos', 'id', email, password);
+            if (ngoAuth.found && ngoAuth.valid) {
+                return res.redirect(`${redirectBase}${sep}error=` + encodeURIComponent('This account is registered as an NGO. Please use Request Medicine to log in.'));
             }
-            await regenerateSession(req, () => {
-                req.session.user = sanitizeAccount(donor);
-                req.session.type = 'donor';
-            });
-            return res.redirect('/donordass');
+            return res.redirect(`${redirectBase}${sep}error=` + encodeURIComponent('Invalid Email or Password'));
         }
 
-        const [ngoResult] = await promisePool.query(
-            'SELECT * FROM ngos WHERE email = ?',
-            [email]
-        );
-
-        if (ngoResult.length > 0) {
-            const ngo = ngoResult[0];
-            const valid = await verifyAndMigratePassword(password, ngo.password, 'ngos', 'id', ngo.id);
-            if (!valid) {
-                return res.redirect('/usersLogin?error=' + encodeURIComponent('Invalid Email or Password'));
+        if (expectedRole === 'ngo') {
+            const ngoAuth = await authenticateAccount('ngos', 'id', email, password);
+            if (ngoAuth.found) {
+                return await completeRoleLogin(req, res, ngoAuth, 'ngo', redirectBase, sep);
             }
-            if (ngo.status !== 'approved') {
-                return res.redirect('/usersLogin?error=' + encodeURIComponent('Admin approval pending. Please wait until your account is verified.'));
+            const donorAuth = await authenticateAccount('donors', 'id', email, password);
+            if (donorAuth.found && donorAuth.valid) {
+                return res.redirect(`${redirectBase}${sep}error=` + encodeURIComponent('This account is registered as a Donor. Please use Donate Medicine to log in.'));
             }
-            await regenerateSession(req, () => {
-                req.session.user = sanitizeAccount(ngo);
-                req.session.type = 'ngo';
-            });
-            return res.redirect('/ngodassboard');
+            return res.redirect(`${redirectBase}${sep}error=` + encodeURIComponent('Invalid Email or Password'));
         }
 
-        return res.redirect('/usersLogin?error=' + encodeURIComponent('Invalid Email or Password'));
+        const donorAuth = await authenticateAccount('donors', 'id', email, password);
+        if (donorAuth.found) {
+            return await completeRoleLogin(req, res, donorAuth, 'donor', redirectBase, sep);
+        }
+
+        const ngoAuth = await authenticateAccount('ngos', 'id', email, password);
+        if (ngoAuth.found) {
+            return await completeRoleLogin(req, res, ngoAuth, 'ngo', redirectBase, sep);
+        }
+
+        return res.redirect(`${redirectBase}${sep}error=` + encodeURIComponent('Invalid Email or Password'));
     } catch (err) {
         console.error('Login error:', err.message);
-        return res.redirect('/usersLogin?error=' + encodeURIComponent('Database Error'));
+        return res.redirect(`${redirectBase}${sep}error=` + encodeURIComponent('Database Error'));
     }
 };
 

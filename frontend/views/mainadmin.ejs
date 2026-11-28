@@ -216,6 +216,13 @@
         </div>
 
         <!-- Stats -->
+        <% if (typeof query !== 'undefined' && query.error) { %>
+            <div class="card" style="background:#fef2f2;border-color:#fecaca;color:#991b1b;"><%= query.error %></div>
+        <% } %>
+        <% if (typeof query !== 'undefined' && query.success) { %>
+            <div class="card" style="background:#ecfdf5;border-color:#a7f3d0;color:#065f46;"><%= query.success %></div>
+        <% } %>
+
         <div class="strip">
             <div class="box">
                 <div class="t">NGOs Pending</div>
@@ -240,6 +247,7 @@
             <button class="tab active" data-tab="ngos">NGO Management</button>
             <button class="tab" data-tab="donors">Donor Management</button>
             <button class="tab" data-tab="donations">All Donations</button>
+            <button class="tab" data-tab="knowledge">Medicine Knowledge DB</button>
             <button class="tab" data-tab="request">All requests</button>
             <button class="tab" data-tab="stock">Stock</button>
             <button class="tab" data-tab="profile">Profile</button>
@@ -403,64 +411,99 @@
 
 
 
-        <!-- ALL DONATIONS -->
+        <!-- ALL DONATIONS / MEDICINE VERIFICATION -->
 
         <div id="donationsSection" class="section" style="display:none;">
 
-            <h2>Medicine Donations</h2>
+            <h2>Medicine Verification &amp; Donations (<%= medicines.filter(m => m.status === 'pending').length %> Pending)</h2>
 
             <% medicines.forEach(m=> { %>
 
-                <div class="card">
+                <div class="card" style="<%= m.is_flagged ? 'border-color:#f59e0b; background:#fffbeb;' : '' %>">
 
-                    <img src="/uploads/<%= m.image %>" width="120" style="border-radius:10px;">
+                    <div style="display:flex; gap:12px; flex-wrap:wrap; align-items:flex-start;">
+                        <div>
+                            <div class="meta">Front Photo (click to zoom)</div>
+                            <img src="/uploads/<%= m.medicine_image_front || m.image %>" width="140" style="border-radius:10px; cursor:zoom-in; border:1px solid #e5e7eb;" onclick="openZoomModal('/uploads/<%= m.medicine_image_front || m.image %>')">
+                        </div>
+                        <% if (m.medicine_image_back) { %>
+                            <div>
+                                <div class="meta">Back Photo (click to zoom)</div>
+                                <img src="/uploads/<%= m.medicine_image_back %>" width="140" style="border-radius:10px; cursor:zoom-in; border:1px solid #e5e7eb;" onclick="openZoomModal('/uploads/<%= m.medicine_image_back %>')">
+                            </div>
+                        <% } %>
+                    </div>
 
-                    <p>
-                        <strong>
-                            <%= m.medicine_name %>
-                        </strong>
+                    <p style="margin-top:10px;">
+                        <strong><%= m.medicine_name %></strong>
+                        <% if (m.generic_name) { %> (<%= m.generic_name %>)<% } %>
+                        <% if (m.strength) { %> · <strong><%= m.strength %></strong><% } %>
+                        <% if (m.is_prescription) { %> <span style="background:#fef3c7;color:#92400e;padding:2px 8px;border-radius:999px;font-size:12px;">Rx Prescription</span><% } %>
+                        <% if (m.is_flagged) { %> <span style="background:#fee2e2;color:#991b1b;padding:2px 8px;border-radius:999px;font-size:12px;">Flagged: <%= m.flag_reason %></span><% } %>
                     </p>
 
-                    <p>Type : <%= m.medicine_type %>
-                    </p>
+                    <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:10px; background:#f7fcff; padding:10px; border-radius:10px; border:1px solid #e5e7eb; font-size:13px;">
+                        <div>
+                            <strong>Donor-Entered Details</strong><br>
+                            Donor: <%= m.name || m.donor_id %><br>
+                            Type: <%= m.medicine_type %> | Qty: <%= m.quantity %><br>
+                            Packaging: <%= m.packaging_condition || 'sealed' %><br>
+                            Donor Expiry: <%= m.donor_entered_expiry || m.expiry_date %><br>
+                            Status: <strong><%= m.verification_status || m.status %></strong>
+                        </div>
+                        <div>
+                            <strong>OCR / Verification Details</strong><br>
+                            OCR Detected Expiry: <%= m.ocr_detected_expiry || 'Not detected' %><br>
+                            Batch Number: <%= m.batch_number || 'Not detected' %><br>
+                            Mfg Date: <%= m.manufacturing_date || 'Not detected' %><br>
+                            <% if (m.parsedOcr && m.parsedOcr.checks) { %>
+                                Name Match: <strong><%= m.parsedOcr.checks.medicineName %></strong> |
+                                Strength: <strong><%= m.parsedOcr.checks.strength %></strong><br>
+                                Expiry Check: <strong><%= m.parsedOcr.checks.expiryDate %></strong> |
+                                OCR Confidence: <%= m.parsedOcr.ocrConfidence %>%
+                            <% } else { %>
+                                OCR Data: Not available
+                            <% } %>
+                        </div>
+                    </div>
 
-                    <p>Quantity : <%= m.quantity %>
-                    </p>
-
-                    <p>Expiry : <%= m.expiry_date %>
-                    </p>
-
-                    <p>Status : <%= m.status %>
-                    </p>
-
-                    <p>Donor Name : <%= m.name %>
-                    </p>
+                    <% if (m.reviewed_by) { %>
+                        <p class="meta" style="margin-top:8px;">Reviewed by: <strong><%= m.reviewed_by %></strong> at <%= m.reviewed_at ? new Date(m.reviewed_at).toLocaleString() : '' %></p>
+                    <% } %>
+                    <% if (m.rejection_reason) { %>
+                        <p style="color:#991b1b; font-size:13px;">Rejection Reason: <%= m.rejection_reason %></p>
+                    <% } %>
 
                     <% if(m.status==='pending' ){ %>
+                        <div style="margin-top:10px; display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+                            <form action="/approve-medicine/<%= m.id %>" method="POST" style="display:inline;">
+                                <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                                <button type="submit" class="btn primary">Approve</button>
+                            </form>
 
-                        <form action="/approve-medicine/<%= m.id %>" method="POST" style="display:inline;">
-                            <input type="hidden" name="_csrf" value="<%= csrfToken %>">
-                            <button type="submit" class="btn primary">
-                                Approve
-                            </button>
-                        </form>
+                            <form action="/reject-medicine/<%= m.id %>" method="POST" style="display:inline-flex; gap:6px; align-items:center;">
+                                <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                                <input type="text" name="reason" placeholder="Rejection reason" required style="padding:6px 8px; border:1px solid #e5e7eb; border-radius:8px;">
+                                <button type="submit" class="btn">Reject</button>
+                            </form>
 
-                        <form action="/reject-medicine/<%= m.id %>" method="POST" style="display:inline;">
-                            <input type="hidden" name="_csrf" value="<%= csrfToken %>">
-                            <button type="submit" class="btn">
-                                Reject
-                            </button>
-                        </form>
-
-                        <% } %>
-
-                            <!-- <p>Donor Name : <%= m.name %>
-                            </p> -->
+                            <form action="/flag-medicine/<%= m.id %>" method="POST" style="display:inline-flex; gap:6px; align-items:center;">
+                                <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                                <input type="text" name="flag_reason" placeholder="Suspicious note" style="padding:6px 8px; border:1px solid #e5e7eb; border-radius:8px;">
+                                <button type="submit" class="btn">Flag Suspicious</button>
+                            </form>
+                        </div>
+                    <% } %>
 
                 </div>
 
                 <% }) %>
 
+        </div>
+
+        <!-- IMAGE ZOOM MODAL -->
+        <div id="zoomModal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.8); z-index:9999; align-items:center; justify-content:center; padding:20px;" onclick="this.style.display='none'">
+            <img id="zoomModalImg" src="" style="max-width:95%; max-height:90vh; border-radius:12px; background:#fff;">
         </div>
 
         <!-- ALL REQUESTS -->
@@ -554,6 +597,114 @@
 
         </div>
 
+        <!-- MEDICINE KNOWLEDGE DB MANAGEMENT -->
+        <div id="knowledgeSection" class="section" style="display:none;">
+            <h2>Global Medicine Knowledge Database</h2>
+
+            <% if (typeof medStats !== 'undefined' && medStats) { %>
+                <div class="strip" style="margin-bottom:14px;">
+                    <div class="box"><div class="t">Total Medicine Records</div><div class="v"><%= medStats.totalRecords %></div></div>
+                    <div class="box"><div class="t">Unique Generics</div><div class="v"><%= medStats.genericCount %></div></div>
+                    <div class="box"><div class="t">Unique Brands</div><div class="v"><%= medStats.brandCount %></div></div>
+                    <div class="box"><div class="t">Countries / Registries</div><div class="v"><%= medStats.countryCount %></div></div>
+                </div>
+            <% } %>
+
+            <div class="card">
+                <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+                    <strong>External Database Synchronization</strong>
+                    <form action="/admin/medicines/sync" method="POST" style="margin:0;">
+                        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                        <button type="submit" class="btn primary">Sync Medicine Databases Now</button>
+                    </form>
+                </div>
+                <% if (typeof syncLogs !== 'undefined' && syncLogs.length > 0) { %>
+                    <div style="margin-top:10px;max-height:180px;overflow-y:auto;font-size:12px;">
+                        <% syncLogs.forEach(l => { %>
+                            <div style="padding:4px 0;border-bottom:1px solid #f1f5f9;">
+                                <strong><%= l.source_name %></strong> · Status: <strong><%= l.status %></strong> ·
+                                Fetched: <%= l.records_fetched %> | Inserted: <%= l.records_inserted %> | Updated: <%= l.records_updated %>
+                                <% if (l.error_message) { %> · <span style="color:#b45309;"><%= l.error_message %></span><% } %>
+                                · <span class="meta"><%= new Date(l.started_at).toLocaleString() %></span>
+                            </div>
+                        <% }) %>
+                    </div>
+                <% } %>
+            </div>
+
+            <div class="card">
+                <h3>Unknown Medicine Verification Requests (<%= (typeof unknownRequests !== 'undefined' ? unknownRequests.filter(u => u.status === 'pending').length : 0) %> Pending)</h3>
+                <% if (typeof unknownRequests === 'undefined' || unknownRequests.length === 0) { %>
+                    <p class="meta">No unknown medicine verification requests.</p>
+                <% } else { %>
+                    <% unknownRequests.forEach(u => { %>
+                        <div class="card" style="background:#f7fcff;">
+                            <strong><%= u.requested_name %></strong> (Donor: <%= u.donor_id %> | Country: <%= u.country %> | Status: <strong><%= u.status %></strong>)
+                            <% if (u.strength) { %><span class="meta"> · Strength: <%= u.strength %></span><% } %>
+                            <% if (u.status === 'pending') { %>
+                                <form action="/admin/unknown-medicines/<%= u.id %>/verify" method="POST" style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap;">
+                                    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                                    <input type="text" name="generic_name" placeholder="Generic name" value="<%= u.generic_name || u.requested_name %>" required style="padding:5px 8px;border:1px solid #e5e7eb;border-radius:6px;">
+                                    <input type="text" name="brand_name" placeholder="Brand name" value="<%= u.requested_name %>" style="padding:5px 8px;border:1px solid #e5e7eb;border-radius:6px;">
+                                    <input type="text" name="strength" placeholder="Strength" value="<%= u.strength || '' %>" style="padding:5px 8px;border:1px solid #e5e7eb;border-radius:6px;width:110px;">
+                                    <button type="submit" class="btn primary">Verify &amp; Add to DB</button>
+                                </form>
+                                <form action="/admin/unknown-medicines/<%= u.id %>/reject" method="POST" style="margin-top:4px;display:inline-flex;gap:6px;">
+                                    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                                    <input type="text" name="admin_notes" placeholder="Rejection reason" style="padding:5px 8px;border:1px solid #e5e7eb;border-radius:6px;">
+                                    <button type="submit" class="btn">Reject</button>
+                                </form>
+                            <% } %>
+                        </div>
+                    <% }) %>
+                <% } %>
+            </div>
+
+            <div class="card">
+                <h3>Add Verified Medicine Record</h3>
+                <form action="/admin/medicines/add" method="POST" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px;">
+                    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                    <input type="text" name="generic_name" placeholder="Generic Name *" required style="padding:7px;border:1px solid #e5e7eb;border-radius:8px;">
+                    <input type="text" name="brand_name" placeholder="Brand Name" style="padding:7px;border:1px solid #e5e7eb;border-radius:8px;">
+                    <input type="text" name="strength" placeholder="Strength (e.g. 5 mg)" style="padding:7px;border:1px solid #e5e7eb;border-radius:8px;">
+                    <input type="text" name="dosage_form" placeholder="Dosage Form (Tablet)" style="padding:7px;border:1px solid #e5e7eb;border-radius:8px;">
+                    <input type="text" name="manufacturer" placeholder="Manufacturer" style="padding:7px;border:1px solid #e5e7eb;border-radius:8px;">
+                    <input type="text" name="synonyms" placeholder="Synonyms / Alt Names" style="padding:7px;border:1px solid #e5e7eb;border-radius:8px;">
+                    <select name="country" style="padding:7px;border:1px solid #e5e7eb;border-radius:8px;">
+                        <option value="IN">IN (India · CDSCO)</option>
+                        <option value="US">US (US FDA)</option>
+                        <option value="INTL">INTL (WHO INN)</option>
+                    </select>
+                    <label style="font-size:12px;display:flex;align-items:center;gap:4px;"><input type="checkbox" name="is_prescription"> Prescription Only</label>
+                    <button type="submit" class="btn primary">Add Medicine</button>
+                </form>
+            </div>
+
+            <div class="card">
+                <h3>Search &amp; Manage Medicine Records</h3>
+                <form action="/admindass" method="GET" style="display:flex;gap:8px;margin-bottom:10px;">
+                    <input type="text" name="medQ" value="<%= typeof query !== 'undefined' && query.medQ ? query.medQ : '' %>" placeholder="Search generic, brand, ID, or synonym..." style="flex:1;padding:7px 10px;border:1px solid #e5e7eb;border-radius:8px;">
+                    <button type="submit" class="btn primary">Search</button>
+                </form>
+                <% if (typeof knowledgeMedicines !== 'undefined') { %>
+                    <% knowledgeMedicines.forEach(km => { %>
+                        <div class="card" style="padding:10px;font-size:13px;">
+                            <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;">
+                                <div>
+                                    <strong><%= km.brand_name || km.generic_name %></strong> (<%= km.generic_name %>) · <%= km.strength || 'N/A' %> · <%= km.dosage_form || '' %>
+                                    <div class="meta">ID: <%= km.medicine_id %> | Country: <%= km.country %> (<%= km.regulatory_authority %>) | Source: <%= km.source_name %> | Active: <%= km.is_active ? 'Yes' : 'No' %></div>
+                                </div>
+                                <form action="/admin/medicines/<%= km.medicine_id %>/toggle" method="POST" style="margin:0;">
+                                    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                                    <button type="submit" class="btn"><%= km.is_active ? 'Deactivate' : 'Activate' %></button>
+                                </form>
+                            </div>
+                        </div>
+                    <% }) %>
+                <% } %>
+            </div>
+        </div>
+
         <!-- PROFILE -->
 
         <div id="profileSection" class="section" style="display:none;">
@@ -622,6 +773,10 @@
                     document.getElementById("donationsSection").style.display = "block";
                 }
 
+                if (name === "knowledge") {
+                    document.getElementById("knowledgeSection").style.display = "block";
+                }
+
                 if (name === "request") {
                     document.getElementById("requestSection").style.display = "block";
                 }
@@ -637,6 +792,11 @@
             });
 
         });
+
+        function openZoomModal(src) {
+            document.getElementById("zoomModalImg").src = src;
+            document.getElementById("zoomModal").style.display = "flex";
+        }
 
         async function revalidateAdminSession() {
             document.body.style.visibility = "hidden";
@@ -670,6 +830,7 @@
         });
 
     </script>
+<%- include('partials/siteFooter') %>
 </body>
 
 </html>

@@ -98,8 +98,9 @@
     <form action="/login" method="post">
       <input type="hidden" name="_csrf" value="<%= csrfToken %>">
       <input type="hidden" name="type" value="login">
+      <input type="hidden" name="role" value="<%= locals.selectedRole || '' %>">
       <div id="loginSection" class="form-box">
-        <h4 class="mb-3">Login</h4>
+        <h4 class="mb-3"><%= locals.selectedRole === 'donor' ? 'Donor Login' : (locals.selectedRole === 'ngo' ? 'NGO Login' : 'Login') %></h4>
         <input class="form-control mb-3" type="email" name="email" placeholder="Email" autocomplete="username" required>
         <input class="form-control mb-3" type="password" name="password" placeholder="Password" autocomplete="current-password" required>
 
@@ -126,15 +127,20 @@
     <div id="registerSection" class="form-box" style="display:none; margin-top:2rem;">
 
       <div class="d-flex justify-content-center gap-2 mb-3">
-        <button type="button" id="regDonorBtn" class="tab-btn active-tab">Register Donor</button>
-        <button type="button" id="regNgoBtn" class="tab-btn">Register NGO</button>
+        <% if (!locals.selectedRole || locals.selectedRole === 'donor') { %>
+        <button type="button" id="regDonorBtn" class="tab-btn <%= (!locals.selectedRole || locals.selectedRole === 'donor') ? 'active-tab' : '' %>">Register Donor</button>
+        <% } %>
+        <% if (!locals.selectedRole || locals.selectedRole === 'ngo') { %>
+        <button type="button" id="regNgoBtn" class="tab-btn <%= locals.selectedRole === 'ngo' ? 'active-tab' : '' %>">Register NGO</button>
+        <% } %>
       </div>
 
       <!-- DONOR FORM -->
       <form action="usersLogin" method="post" id="donorFormReal" enctype="multipart/form-data">
         <input type="hidden" name="_csrf" value="<%= csrfToken %>">
         <input type="hidden" name="type" value="donor">
-        <div id="donorForm">
+        <input type="hidden" name="selectedRole" value="<%= locals.selectedRole || '' %>">
+        <div id="donorForm" style="<%= locals.selectedRole === 'ngo' ? 'display:none;' : '' %>">
           <h5 class="mb-4 mt-4">Register As a Donor</h5>
           <p>Create an account to start donating medicines safely</p>
           <input class="form-control mt-2 mb-2" name="name" placeholder="Donor Name" autocomplete="name" required>
@@ -176,7 +182,8 @@
       <form action="usersLogin" method="post" id="ngoFormReal" enctype="multipart/form-data">
         <input type="hidden" name="_csrf" value="<%= csrfToken %>">
         <input type="hidden" name="type" value="ngo">
-        <div id="ngoForm" style="display:none;">
+        <input type="hidden" name="selectedRole" value="<%= locals.selectedRole || '' %>">
+        <div id="ngoForm" style="<%= locals.selectedRole === 'ngo' ? 'display:block;' : 'display:none;' %>">
           <h5 class="mb-4 mt-4">Register Your NGO</h5>
           <p>Create an account to start requesting medicines safely</p>
 
@@ -241,19 +248,23 @@
     const regDonorBtn = document.getElementById("regDonorBtn");
     const regNgoBtn = document.getElementById("regNgoBtn");
 
-    regDonorBtn.onclick = () => {
-      donorForm.style.display = "block";
-      ngoForm.style.display = "none";
-      regDonorBtn.classList.add("active-tab");
-      regNgoBtn.classList.remove("active-tab");
-    };
+    if (regDonorBtn) {
+      regDonorBtn.onclick = () => {
+        donorForm.style.display = "block";
+        ngoForm.style.display = "none";
+        regDonorBtn.classList.add("active-tab");
+        if (regNgoBtn) regNgoBtn.classList.remove("active-tab");
+      };
+    }
 
-    regNgoBtn.onclick = () => {
-      donorForm.style.display = "none";
-      ngoForm.style.display = "block";
-      regNgoBtn.classList.add("active-tab");
-      regDonorBtn.classList.remove("active-tab");
-    };
+    if (regNgoBtn) {
+      regNgoBtn.onclick = () => {
+        donorForm.style.display = "none";
+        ngoForm.style.display = "block";
+        regNgoBtn.classList.add("active-tab");
+        if (regDonorBtn) regDonorBtn.classList.remove("active-tab");
+      };
+    }
 
     const backToLogin1 = document.getElementById("backToLogin1");
     if (backToLogin1) {
@@ -477,5 +488,6 @@
       validateEmailRealTime('ngoEmailInput', 'ngoEmailError');
     });
   </script>
+<%- include('partials/siteFooter') %>
 </body>
 </html>

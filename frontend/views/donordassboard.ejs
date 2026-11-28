@@ -4,6 +4,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="csrf-token" content="<%= csrfToken %>">
   <title>CureChain · Donor Dashboard</title>
 
   <style>
@@ -23,7 +24,39 @@
       margin: 0;
       font-family: system-ui, Segoe UI, Roboto, Inter, Arial, sans-serif;
       color: var(--ink);
+      background: #EBF5FF;
+    }
+
+    .cc-suggest-box {
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
       background: #fff;
+      margin-top: -6px;
+      margin-bottom: 10px;
+      max-height: 220px;
+      overflow-y: auto;
+      display: none;
+    }
+    .cc-suggest-item {
+      padding: 8px 12px;
+      cursor: pointer;
+      border-bottom: 1px solid #f1f5f9;
+      font-size: 14px;
+    }
+    .cc-suggest-item:hover {
+      background: #f0f9ff;
+    }
+    .cc-drop-zone {
+      border: 2px dashed #cbd5e1;
+      border-radius: 12px;
+      padding: 14px;
+      text-align: center;
+      cursor: pointer;
+      background: #f8fafc;
+      margin-bottom: 8px;
+    }
+    .cc-drop-zone:hover {
+      border-color: #00BFFF;
     }
 
     .wrap {
@@ -204,20 +237,100 @@
 
     <!-- DONATE -->
     <div id="donate" class="card">
-      <h3>Donate Medicine</h3>
+      <h3>Donate Medicine (Smart Verification)</h3>
+      <% if (typeof query !== 'undefined' && query.error) { %>
+        <div class="card" style="background:#fef2f2;border-color:#fecaca;color:#991b1b;"><%= query.error %></div>
+      <% } %>
+      <% if (typeof query !== 'undefined' && query.success) { %>
+        <div class="card" style="background:#ecfdf5;border-color:#a7f3d0;color:#065f46;"><%= query.success %></div>
+      <% } %>
 
-      <form action="/donate" method="POST" enctype="multipart/form-data">
+      <form id="smartDonateForm" action="/donate" method="POST" enctype="multipart/form-data">
         <input type="hidden" name="_csrf" value="<%= csrfToken %>">
-        <input class="input" name="med" placeholder="Medicine Name" required>
-        <input class="input" name="type" placeholder="Medicine Type" required>
+        <input type="hidden" id="catalogIdInput" name="catalog_id" value="">
+        <input type="hidden" id="preloadedFrontInput" name="preloaded_front_image" value="">
+        <input type="hidden" id="preloadedBackInput" name="preloaded_back_image" value="">
 
+        <label style="font-size:13px;font-weight:600;">1. Search &amp; Select Verified Medicine</label>
+        <input class="input" id="medSearchInput" name="med" placeholder="Type brand or generic medicine name (e.g. Dolo 650, Paracetamol)..." autocomplete="off" required>
+        <div id="medSuggestionsBox" class="cc-suggest-box"></div>
+        <div id="selectedMedBanner" class="card" style="display:none;background:#f0f9ff;border-color:#8bd7f0;font-size:13px;"></div>
+        <div id="manualReviewWrap" style="display:none;margin-bottom:10px;font-size:13px;background:#fffbeb;padding:8px;border-radius:8px;border:1px solid #fde68a;">
+          <label><input type="checkbox" id="manualReviewCheck" name="manual_review_requested" value="1"> Submit unverified medicine name for manual Admin review</label>
+        </div>
 
-        <input class="input" name="qty" type="number" placeholder="Quantity" required>
-        <input class="input" name="exp" type="date" required>
-        <textarea class="input" name="desc" placeholder="Medicine Description" required></textarea>
-        <input class="input" type="file" name="image" accept="image/png,image/jpeg" required>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:8px;">
+          <div>
+            <label style="font-size:12px;font-weight:600;">Strength</label>
+            <select class="input" id="strengthSelect" name="strength">
+              <option value="">Select or enter strength</option>
+            </select>
+          </div>
+          <div>
+            <label style="font-size:12px;font-weight:600;">Medicine Type</label>
+            <input class="input" id="medTypeInput" name="type" placeholder="Tablet / Capsule / Syrup" required>
+          </div>
+          <div>
+            <label style="font-size:12px;font-weight:600;">Quantity</label>
+            <input class="input" name="qty" type="number" min="1" placeholder="Quantity" required>
+          </div>
+          <div>
+            <label style="font-size:12px;font-weight:600;">Expiry Date (Min <%= typeof minShelfLifeMonths !== 'undefined' ? minShelfLifeMonths : 5 %> months ahead)</label>
+            <input class="input" id="expDateInput" name="exp" type="date" required>
+            <div id="expFeedback" style="font-size:12px;margin-top:-6px;margin-bottom:8px;"></div>
+          </div>
+        </div>
 
-        <button class="btn primary">Submit Donation</button>
+        <label style="font-size:12px;font-weight:600;">Packaging Condition</label>
+        <select class="input" name="packaging_condition" required>
+          <option value="sealed">Sealed Original Packaging</option>
+          <option value="unopened_blister">Unopened Blister Pack</option>
+          <option value="opened">Opened / Partially Used (Not Accepted)</option>
+          <option value="damaged">Damaged / Tampered (Not Accepted)</option>
+        </select>
+
+        <textarea class="input" name="desc" placeholder="Medicine Description &amp; Storage Condition" required></textarea>
+
+        <div style="background:#f7fcff;border:1px solid #cdeefa;border-radius:10px;padding:10px;margin-bottom:10px;font-size:12px;color:#064255;">
+          <strong>Photo Tips:</strong> Photograph medicine strip/box in bright, even lighting on a flat surface so the medicine name, strength, batch number, and expiry date are clearly readable. (JPG, JPEG, PNG, WEBP · Max 5 MB)
+        </div>
+
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;">
+          <div>
+            <label style="font-size:12px;font-weight:600;">Front Packaging Photo (Required)</label>
+            <div id="frontDropZone" class="cc-drop-zone">
+              Drag &amp; drop or click to upload Front Photo
+              <input type="file" id="frontImageInput" name="image_front" accept=".jpg,.jpeg,.png,.webp" style="display:none;">
+            </div>
+            <img id="frontPreviewImg" style="display:none;max-width:100%;max-height:150px;border-radius:8px;margin-bottom:6px;">
+            <div id="frontQualityMsg" style="font-size:12px;"></div>
+            <button type="button" id="frontRetakeBtn" class="btn" style="display:none;font-size:12px;padding:4px 8px;">Retake / Remove</button>
+          </div>
+          <div>
+            <label style="font-size:12px;font-weight:600;">Back Packaging Photo (Optional / Expiry &amp; Batch)</label>
+            <div id="backDropZone" class="cc-drop-zone">
+              Drag &amp; drop or click to upload Back Photo
+              <input type="file" id="backImageInput" name="image_back" accept=".jpg,.jpeg,.png,.webp" style="display:none;">
+            </div>
+            <img id="backPreviewImg" style="display:none;max-width:100%;max-height:150px;border-radius:8px;margin-bottom:6px;">
+            <div id="backQualityMsg" style="font-size:12px;"></div>
+            <button type="button" id="backRetakeBtn" class="btn" style="display:none;font-size:12px;padding:4px 8px;">Retake / Remove</button>
+          </div>
+        </div>
+
+        <div style="margin:10px 0;">
+          <button type="button" id="runOcrBtn" class="btn" style="border-color:#00BFFF;color:#064255;font-weight:600;">Run OCR &amp; Expiry Verification</button>
+          <span id="ocrLoadingSpinner" style="display:none;font-size:13px;color:#05516a;margin-left:8px;">Analyzing packaging with OCR...</span>
+        </div>
+
+        <div id="ocrResultsPanel" class="card" style="display:none;background:#f7fcff;border-color:#8bd7f0;"></div>
+
+        <label style="display:block;font-size:13px;margin:10px 0;">
+          <input type="checkbox" name="safety_confirmed" required>
+          I confirm this medicine is unused, unopened, undamaged, unexpired, and legally eligible for donation.
+        </label>
+
+        <button id="submitDonationBtn" class="btn primary">Submit Donation</button>
       </form>
     </div>
 
@@ -251,8 +364,11 @@
               <p>Expiry : <%= m.expiry_date %>
               </p>
 
-              <p>Status : <%= m.status %>
+              <p>Verification : <strong><%= m.verification_status || m.status %></strong>
               </p>
+              <% if (m.status === 'rejected' && m.rejection_reason) { %>
+                <p style="color:#991b1b; font-size:13px;">Reason: <%= m.rejection_reason %></p>
+              <% } %>
 
             </div>
 
@@ -379,10 +495,40 @@ window.addEventListener('DOMContentLoaded', () => {
     }
 });
 
+async function revalidateDonorSession() {
+    document.body.style.visibility = "hidden";
+    try {
+        const res = await fetch("/api/donor/session", {
+            method: "GET",
+            credentials: "same-origin",
+            cache: "no-store",
+            headers: { "Accept": "application/json" }
+        });
+        if (!res.ok) {
+            document.body.innerHTML = "";
+            window.location.replace("/usersLogin");
+            return;
+        }
+        document.body.style.visibility = "visible";
+    } catch (err) {
+        document.body.innerHTML = "";
+        window.location.replace("/usersLogin");
+    }
+}
+
+window.addEventListener("pageshow", (event) => {
+    const navEntries = window.performance && performance.getEntriesByType
+        ? performance.getEntriesByType("navigation")
+        : [];
+    const isBackForward = navEntries.length > 0 && navEntries[0].type === "back_forward";
+    if (event.persisted || isBackForward) {
+        revalidateDonorSession();
+    }
+});
+
 </script>
-
-
-
+<script src="/donor-medicine-verify.js"></script>
+<%- include('partials/siteFooter') %>
 </body>
 
 </html>

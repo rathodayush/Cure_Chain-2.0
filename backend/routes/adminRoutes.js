@@ -20,8 +20,16 @@ router.post('/reject-ngo/:id', requireAdmin, adminController.rejectNgo);
 
 router.post('/approve-medicine/:id', requireAdmin, adminController.approveMedicine);
 router.post('/reject-medicine/:id', requireAdmin, adminController.rejectMedicine);
+router.post('/flag-medicine/:id', requireAdmin, adminController.flagMedicine);
 
 router.post('/approve-request/:id', requireAdmin, adminController.approveRequest);
 router.post('/reject-request/:id', requireAdmin, adminController.rejectRequest);
+
+router.post('/admin/medicines/add', requireAdmin, adminController.addKnowledgeMedicine);
+router.post('/admin/medicines/:medicineId/edit', requireAdmin, adminController.editKnowledgeMedicine);
+router.post('/admin/medicines/:medicineId/toggle', requireAdmin, adminController.toggleKnowledgeMedicine);
+router.post('/admin/medicines/sync', requireAdmin, adminController.triggerMedicineSync);
+router.post('/admin/unknown-medicines/:id/verify', requireAdmin, adminController.verifyUnknownMedicine);
+router.post('/admin/unknown-medicines/:id/reject', requireAdmin, adminController.rejectUnknownMedicine);
 
 module.exports = router;

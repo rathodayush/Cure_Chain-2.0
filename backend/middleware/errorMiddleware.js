@@ -9,7 +9,7 @@ function errorHandler(err, req, res, next) {
         return res.status(400).send('Uploaded file exceeds the 5 MB size limit.');
     }
 
-    if (err.message && err.message.includes('Only JPG, PNG, and PDF')) {
+    if (err.message && (err.message.includes('Only JPG') || err.message.includes('medicine photographs'))) {
         return res.status(400).send(err.message);
     }
 
