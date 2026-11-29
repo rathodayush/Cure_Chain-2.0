@@ -4,529 +4,978 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="csrf-token" content="<%= csrfToken %>">
   <title>CureChain · NGO Dashboard</title>
-
-  <!--CSS SAME (NO CHANGE) -->
   <style>
     :root {
+      --accent: #00BFFF;
       --primary: #8bd7f0;
-      --ink: #1f2937;
-      --border: #e5e7eb;
+      --bg: #EBF5FF;
+      --ink: #0f172a;
+      --muted: #475569;
+      --border: #dbeafe;
       --soft: #f7fcff;
+      --card: #ffffff;
       --radius: 14px;
     }
 
-    * {
-      box-sizing: border-box
-    }
+    * { box-sizing: border-box; }
 
     body {
       margin: 0;
-      font-family: system-ui, Segoe UI, Roboto, Inter, Arial, sans-serif;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Inter, Arial, sans-serif;
       color: var(--ink);
-      background: #fff
+      background: var(--bg);
     }
 
-    .wrap {
-      max-width: 980px;
-      margin: 0 auto;
-      padding: 16px
-    }
-
-    .banner {
-      background: var(--primary);
-      color: #064255;
-      padding: 10px 14px;
-      border-radius: 12px;
-    }
-
-    .banner h1 {
-      margin: 0;
-      font-size: 20px
-    }
-
-    .strip {
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 8px;
-      margin: 12px 0
-    }
-
-    .box {
-      background: var(--soft);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 10px 12px
-    }
-
-    .box .t {
-      font-size: 12px;
-      opacity: .8
-    }
-
-    .box .v {
-      font-weight: 700;
-      font-size: 18px;
-      margin-top: 4px
-    }
-
-    .tabs {
+    .app-shell {
       display: flex;
+      flex: 1 0 auto;
+      width: 100%;
+    }
+
+    .sidebar {
+      width: 250px;
+      background: #ffffff;
+      border-right: 1px solid var(--border);
+      padding: 20px 14px;
+      display: flex;
+      flex-direction: column;
       gap: 6px;
-      flex-wrap: wrap;
-      margin: 8px 0 12px
+      flex-shrink: 0;
     }
 
-    .tab {
-      border: 1px solid var(--border);
-      background: #fff;
-      border-radius: 999px;
-      padding: 7px 12px;
-      font-size: 14px;
-      cursor: pointer
-    }
-
-    .tab.active {
-      background: var(--primary);
-      border-color: var(--primary)
-    }
-
-    .card {
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 12px;
+    .brand {
+      padding: 8px 10px 14px;
+      border-bottom: 1px solid var(--border);
       margin-bottom: 8px;
-      background: #fff
     }
 
-    .row {
+    .brand-title {
+      font-size: 20px;
+      font-weight: 800;
+      color: var(--accent);
+      margin: 0;
+    }
+
+    .brand-sub {
+      font-size: 12px;
+      color: var(--muted);
+      margin: 2px 0 0;
+    }
+
+    .nav-btn {
+      width: 100%;
+      text-align: left;
+      border: 1px solid transparent;
+      background: transparent;
+      padding: 10px 12px;
+      border-radius: 10px;
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--ink);
+      cursor: pointer;
       display: flex;
       justify-content: space-between;
-      gap: 10px;
-      flex-wrap: wrap
+      align-items: center;
     }
 
-    .meta {
-      font-size: 13px;
-      opacity: .85
+    .nav-btn:hover { background: var(--soft); }
+
+    .nav-btn.active {
+      background: var(--primary);
+      color: #064255;
+      font-weight: 700;
     }
+
+    .nav-badge {
+      background: rgba(6, 66, 85, 0.12);
+      color: #064255;
+      font-size: 11px;
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-weight: 700;
+    }
+
+    .main {
+      flex: 1;
+      padding: 20px;
+      max-width: 1220px;
+      width: 100%;
+      margin: 0 auto;
+    }
+
+    .topbar {
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 18px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .topbar h1 {
+      margin: 0;
+      font-size: 20px;
+    }
+
+    .topbar h1 span { color: var(--accent); }
+
+    .meta { font-size: 13px; color: var(--muted); }
+
+    .alert {
+      padding: 12px 14px;
+      border-radius: 12px;
+      margin-bottom: 14px;
+      font-size: 14px;
+      border: 1px solid;
+    }
+
+    .alert-error { background: #fef2f2; border-color: #fecaca; color: #991b1b; }
+    .alert-success { background: #ecfdf5; border-color: #a7f3d0; color: #065f46; }
+    .alert-warn { background: #fffbeb; border-color: #fde68a; color: #92400e; }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(165px, 1fr));
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+
+    .stat-box {
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px 14px;
+    }
+
+    .stat-box .t { font-size: 12px; color: var(--muted); }
+    .stat-box .v { font-size: 22px; font-weight: 800; color: #064255; margin-top: 4px; }
+
+    .card {
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      margin-bottom: 14px;
+    }
+
+    .toolbar {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+      align-items: center;
+    }
+
+    .input, .select {
+      padding: 9px 12px;
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      font-size: 14px;
+      background: #fff;
+    }
+
+    .input-grow { flex: 1; min-width: 200px; }
 
     .btn {
-      margin: 4px;
       border: 1px solid var(--primary);
-      background: #fff;
-      color: #05516a;
-      padding: 8px 12px;
+      background: #ffffff;
+      color: #064255;
+      padding: 8px 14px;
       border-radius: 10px;
-      cursor: pointer
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-block;
     }
 
     .btn.primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+    }
+
+    .btn.soft {
       background: var(--primary);
-      color: #064255
+      border-color: var(--primary);
+      color: #064255;
     }
 
-    .table {
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      overflow: hidden
-    }
+    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
 
-    .thead,
-    .trow {
+    .med-grid {
       display: grid;
-      grid-template-columns: 2fr 1fr 2fr;
-      gap: 8px
+      grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+      gap: 14px;
     }
 
-    .thead {
-      background: #f9fdff;
-      font-size: 12px;
-      padding: 8px 10px;
-      border-bottom: 1px solid var(--border)
+    .med-card {
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 10px;
     }
 
-    .trow {
-      padding: 8px 10px;
-      border-bottom: 1px solid var(--border)
+    .med-thumb {
+      width: 100%;
+      height: 150px;
+      object-fit: cover;
+      border-radius: 10px;
+      border: 1px solid #e2e8f0;
+      background: #f8fafc;
+      cursor: zoom-in;
     }
 
-    .trow:last-child {
-      border-bottom: none
+    .badge {
+      display: inline-block;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
     }
 
-    @media (max-width:720px) {
-      .strip {
-        grid-template-columns: repeat(2, 1fr)
+    .badge-green { background: #dcfce7; color: #166534; }
+    .badge-amber { background: #fef3c7; color: #92400e; }
+    .badge-red { background: #fee2e2; color: #991b1b; }
+    .badge-blue { background: #e0f2fe; color: #075985; }
+
+    .table-wrap { overflow-x: auto; }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+
+    th, td {
+      padding: 10px 12px;
+      border-bottom: 1px solid #e2e8f0;
+      text-align: left;
+      vertical-align: top;
+    }
+
+    th {
+      background: var(--soft);
+      color: #064255;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.55);
+      z-index: 9999;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .modal-box {
+      background: #ffffff;
+      border-radius: 16px;
+      max-width: 680px;
+      width: 100%;
+      max-height: 90vh;
+      overflow-y: auto;
+      padding: 20px;
+      border: 1px solid var(--border);
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 28px 16px;
+      color: var(--muted);
+      background: var(--soft);
+      border-radius: 12px;
+      border: 1px dashed var(--border);
+    }
+
+    .sidebar-nav {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .mobile-menu-toggle {
+      display: none;
+      border: 1px solid var(--border);
+      background: #f8fafc;
+      color: #064255;
+      border-radius: 10px;
+      padding: 6px 11px;
+      font-size: 18px;
+      line-height: 1;
+      cursor: pointer;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .mobile-stats-toggle {
+      display: none;
+      width: 100%;
+      border: 1px solid var(--border);
+      background: #ffffff;
+      color: #064255;
+      border-radius: 12px;
+      padding: 10px 14px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      margin-bottom: 10px;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    @media (max-width: 860px) {
+      .app-shell { flex-direction: column; }
+      .sidebar {
+        width: 100%;
+        border-right: none;
+        border-bottom: 1px solid var(--border);
+        padding: 10px 12px;
+        position: relative;
+        z-index: 100;
       }
-
-      .thead,
-      .trow {
-        grid-template-columns: 1.5fr .7fr 1.3fr
+      .brand {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        width: 100%;
+        margin-bottom: 0;
+        padding: 2px 2px 4px;
+        border-bottom: none;
       }
+      .brand img { max-width: 130px !important; }
+      .brand-sub { font-size: 11px; margin-top: 2px !important; }
+      .mobile-menu-toggle { display: inline-flex; }
+      .sidebar-nav {
+        display: none;
+        position: absolute;
+        top: 100%;
+        left: 0;
+        right: 0;
+        background: #ffffff;
+        padding: 10px 12px 14px;
+        border-top: 1px solid var(--border);
+        border-bottom: 1px solid var(--border);
+        box-shadow: 0 12px 28px rgba(15, 23, 42, 0.14);
+        z-index: 1000;
+      }
+      .sidebar-nav.open { display: flex; }
+      .nav-btn { width: 100%; justify-content: space-between; padding: 9px 12px; font-size: 14px; }
+      .main { padding: 12px; }
+      .mobile-stats-toggle { display: flex; }
+      .stats-grid { display: none; grid-template-columns: repeat(2, 1fr); }
+      .stats-grid.show-mobile { display: grid; }
+      .toolbar .input, .toolbar .select { width: 100%; }
     }
   </style>
 </head>
 
 <body>
-  <div class="wrap">
-
-    <!-- HEADER SAME -->
-    <!-- HEADER -->
-    <div class="banner"
-      style="background-color:#e5e7eb; display:flex; justify-content:space-between; align-items:center; padding:12px; border-radius:12px;">
-
-      <!-- LEFT -->
-      <div>
-        <h1 style="margin:0;">
-          <span style="color:#00BFFF; font-weight:600;">CureChain</span> · NGO Dashboard
-        </h1>
-
-        <p style="margin:4px 0 0 0;">
-          Medicine Donation & Request Portal
-        </p>
+  <div class="app-shell">
+    <!-- SIDEBAR -->
+    <aside class="sidebar">
+      <div class="brand">
+        <div>
+          <a href="/" style="display:inline-block; text-decoration:none;">
+            <img src="/assest/CureChain__2_-removebg-preview.png" alt="CureChain" style="width:100%; max-width:190px; height:auto; display:block;">
+          </a>
+          <p class="brand-sub" style="margin-top:6px;">Donate Medicine Save Life</p>
+        </div>
+        <button type="button" class="mobile-menu-toggle" aria-label="Toggle Menu" onclick="toggleMobileSidebar()">☰</button>
       </div>
 
-      <!-- RIGHT -->
-      <div style="text-align:right;">
-        <p style="margin:0;">
-          Welcome, <strong>
-            <%= user.ngo_name %>
-          </strong> 👋
-        </p>
+      <div class="sidebar-nav" id="sidebarNav">
+        <button class="nav-btn active" onclick="showTab('overview', this)">
+          <span>Overview</span>
+        </button>
+        <button class="nav-btn" onclick="showTab('available', this)">
+          <span>Available Medicines</span>
+          <span class="nav-badge"><%= counts.available || 0 %></span>
+        </button>
+        <button class="nav-btn" onclick="showTab('myrequests', this)">
+          <span>My Requests</span>
+          <span class="nav-badge"><%= counts.totalRequests || 0 %></span>
+        </button>
+        <button class="nav-btn" onclick="showTab('distributions', this)">
+          <span>Received &amp; Distribution</span>
+          <span class="nav-badge"><%= counts.completed || 0 %></span>
+        </button>
+        <button class="nav-btn" onclick="showTab('profile', this)">
+          <span>NGO Profile</span>
+        </button>
+      </div>
+    </aside>
 
-        <form action="/logout" method="POST" style="margin-top:5px;">
+    <!-- MAIN CONTENT -->
+    <main class="main">
+      <div class="topbar">
+        <div>
+          <h1>NGO Dashboard</h1>
+          <div class="meta">
+            Welcome, <strong><%= user.ngo_name %></strong>
+            · Status:
+            <% if (user.status === 'approved') { %>
+              <span class="badge badge-green">Verified NGO</span>
+            <% } else if (user.status === 'suspended') { %>
+              <span class="badge badge-red">Suspended</span>
+            <% } else { %>
+              <span class="badge badge-amber"><%= user.status || 'pending' %></span>
+            <% } %>
+          </div>
+        </div>
+        <form action="/logout" method="POST" style="margin:0;">
           <input type="hidden" name="_csrf" value="<%= csrfToken %>">
-          <button class="btn">Logout</button>
+          <button type="submit" class="btn">Logout</button>
         </form>
       </div>
 
-    </div>
-
-
-    <!-- STRIP (backend se aayega) -->
-    <div class="strip">
-      <div class="box">
-        <div class="t">New Requests</div>
-        <div class="v">
-          <%= counts.new || 0 %>
+      <% if (typeof query !== 'undefined' && query.error) { %>
+        <div class="alert alert-error"><%= query.error %></div>
+      <% } %>
+      <% if (typeof query !== 'undefined' && query.success) { %>
+        <div class="alert alert-success"><%= query.success %></div>
+      <% } %>
+      <% if (user.status !== 'approved') { %>
+        <div class="alert alert-warn">
+          <strong>Account Notice:</strong> Your NGO verification status is currently <strong><%= user.status %></strong>.
+          <% if (user.rejection_reason) { %> Reason: <%= user.rejection_reason %><% } %>
+          Only verified &amp; approved NGOs can submit new medicine requests.
         </div>
-      </div>
-      <div class="box">
-        <div class="t">Approved</div>
-        <div class="v">
-          <%= counts.approved || 0 %>
-        </div>
-      </div>
-      <div class="box">
-        <div class="t">Completed</div>
-        <div class="v">
-          <%= counts.completed || 0 %>
-        </div>
-      </div>
-      <div class="box">
-        <div class="t">Stock Items</div>
-        <div class="v">
-          <%= counts.stock || 0 %>
-        </div>
-      </div>
-    </div>
-
-
-    <!-- TABS -->
-    <div class="tabs">
-      <button class="tab active" onclick="showTab('requests', this)">New Requests</button>
-      <button class="tab" onclick="showTab('approved', this)">Approved</button>
-      <button class="tab" onclick="showTab('completed', this)">Completed</button>
-      <button class="tab" onclick="showTab('stock', this)">Stock</button>
-      <button class="tab" onclick="showTab('profile', this)">Profile</button>
-    </div>
-
-
-    <!-- REQUESTS -->
-    <div id="requests" class="card">
-      <h3>New Donation Requests</h3>
-
-      <% requests.forEach(r=> { %>
-
-        <div class="card">
-
-          <strong>
-            <%= r.medicine_name %>
-          </strong>
-
-          <p>
-            Quantity : <%= r.quantity %>
-          </p>
-
-          <p>
-            Expiry : <%= r.expiry_date %>
-          </p>
-
-          <p>
-            Donor : <%= r.name %>
-          </p>
-
-          <% if(r.status==='pending' ){ %>
-
-            <button class="btn">
-              Pending Approval
-            </button>
-
-            <% } else if(r.status==='approved' ){ %>
-
-              <button class="btn primary">
-                Approved
-              </button>
-
-              <% } else { %>
-
-                <form action="/send-request/<%= r.id %>" method="POST" style="display:inline;">
-                  <input type="hidden" name="_csrf" value="<%= csrfToken %>">
-                  <button type="submit" class="btn primary">
-                    Request Medicine
-                  </button>
-                </form>
-
-                <% } %>
-
-        </div>
-
-        <% }) %>
-
-    </div>
-
-
-    <!-- APPROVED -->
-    <div id="approved" class="card" style="display:none;">
-
-      <h3>Approved Medicines</h3>
-
-      <% approved.forEach(a=> { %>
-
-        <div class="card">
-
-          <h3>
-            <%= a.medicine_name %>
-          </h3>
-
-          <p>
-            Quantity : <%= a.quantity %>
-          </p>
-
-          <p>
-            Donor Name : <%= a.donor_name %>
-          </p>
-
-          <p>
-            Phone : <%= a.phone %>
-          </p>
-
-          <p>
-            Address : <%= a.address %>
-          </p>
-
-        </div>
-
-        <% }) %>
-
-    </div>
-
-
-    <!-- COMPLETED -->
-    <div id="completed" class="card" style="display:none;">
-      <h3>Completed Deliveries</h3>
-
-      <% if (completed.length === 0) { %>
-        <p>No completed deliveries yet.</p>
       <% } %>
 
-      <% completed.forEach(c=> { %>
-        <div class="card">
-          <strong><%= c.medicine_name %></strong>
-          <p>Quantity : <%= c.quantity %></p>
-          <p>Donor : <%= c.donor_name %></p>
-          <p style="color: green; font-weight: bold;">✅ Completed</p>
+      <!-- A. OVERVIEW -->
+      <section id="overview" class="tab-section">
+        <button type="button" class="mobile-stats-toggle" id="mobileStatsToggle" onclick="toggleMobileStats()">
+          <span>Overview Stats</span>
+          <span id="mobileStatsArrow">Show ▾</span>
+        </button>
+        <div class="stats-grid" id="statsGrid">
+          <div class="stat-box">
+            <div class="t">Available Medicines</div>
+            <div class="v"><%= counts.available || 0 %></div>
+          </div>
+          <div class="stat-box">
+            <div class="t">Eligible to Request</div>
+            <div class="v"><%= counts.eligible || 0 %></div>
+          </div>
+          <div class="stat-box">
+            <div class="t">Total Requests</div>
+            <div class="v"><%= counts.totalRequests || 0 %></div>
+          </div>
+          <div class="stat-box">
+            <div class="t">Pending Requests</div>
+            <div class="v"><%= counts.pending || 0 %></div>
+          </div>
+          <div class="stat-box">
+            <div class="t">Approved Requests</div>
+            <div class="v"><%= counts.approved || 0 %></div>
+          </div>
+          <div class="stat-box">
+            <div class="t">Rejected Requests</div>
+            <div class="v"><%= counts.rejected || 0 %></div>
+          </div>
+          <div class="stat-box">
+            <div class="t">Received Medicines</div>
+            <div class="v"><%= counts.completed || 0 %></div>
+          </div>
+          <div class="stat-box">
+            <div class="t">Remaining Stock (Units)</div>
+            <div class="v"><%= counts.remainingQty || 0 %></div>
+          </div>
         </div>
-      <% }) %>
 
-    </div>
-
-
-    <!-- STOCK -->
-    <div id="stock" class="card" style="display:none;">
-      <h3>Stock (Approved Medicines)</h3>
-
-      <% if (stock.length === 0) { %>
-        <p>No stock items yet.</p>
-      <% } %>
-
-      <% stock.forEach(s=> { %>
         <div class="card">
-          <strong><%= s.medicine_name %></strong>
-          <p>Quantity : <%= s.quantity %></p>
-          <p>Donor : <%= s.donor_name %></p>
-          <p>Phone : <%= s.phone %></p>
-          <p>Address : <%= s.address %></p>
+          <h3 style="margin-top:0;">Quick Actions &amp; Recent Requests</h3>
+          <div style="display:flex; gap:10px; flex-wrap:wrap; margin-bottom:14px;">
+            <button type="button" class="btn primary" onclick="triggerNav('available')">Browse Available Medicines</button>
+            <button type="button" class="btn soft" onclick="triggerNav('myrequests')">Track My Requests</button>
+            <button type="button" class="btn" onclick="triggerNav('distributions')">Record Beneficiary Distribution</button>
+          </div>
+
+          <% if (myRequests.length === 0) { %>
+            <div class="empty-state">You have not submitted any medicine requests yet.</div>
+          <% } else { %>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Medicine</th>
+                    <th>Qty</th>
+                    <th>Status</th>
+                    <th>Fulfillment</th>
+                    <th>Date</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <% myRequests.slice(0, 5).forEach(r => { %>
+                    <tr>
+                      <td>
+                        <strong><%= r.medicine_name %></strong>
+                        <% if (r.strength) { %> · <%= r.strength %><% } %>
+                      </td>
+                      <td><%= r.quantity %></td>
+                      <td>
+                        <% if (r.status === 'approved') { %><span class="badge badge-blue">Approved</span>
+                        <% } else if (r.status === 'completed') { %><span class="badge badge-green">Completed</span>
+                        <% } else if (r.status === 'rejected') { %><span class="badge badge-red">Rejected</span>
+                        <% } else { %><span class="badge badge-amber">Pending</span><% } %>
+                      </td>
+                      <td><%= r.fulfillment_status || r.status %></td>
+                      <td><%= r.request_date ? new Date(r.request_date).toLocaleDateString() : '' %></td>
+                    </tr>
+                  <% }) %>
+                </tbody>
+              </table>
+            </div>
+          <% } %>
         </div>
-      <% }) %>
+      </section>
 
+      <!-- B. AVAILABLE MEDICINES -->
+      <section id="available" class="tab-section" style="display:none;">
+        <div class="card">
+          <h2 style="margin-top:0;">Verified Available Medicines</h2>
+          <p class="meta">Only admin-verified, non-expired, sealed medicines with remaining inventory are shown.</p>
+
+          <div class="toolbar">
+            <input type="text" id="medSearchInput" class="input input-grow" placeholder="Search by medicine name, generic, batch..." oninput="filterAvailableMedicines()">
+            <select id="medTypeFilter" class="select" onchange="filterAvailableMedicines()">
+              <option value="">All Categories</option>
+              <option value="Tablet">Tablet</option>
+              <option value="Capsule">Capsule</option>
+              <option value="Syrup">Syrup</option>
+              <option value="Injection">Injection</option>
+              <option value="Powder">Powder</option>
+            </select>
+          </div>
+
+          <% if (availableMedicines.length === 0) { %>
+            <div class="empty-state">No verified medicines are currently available for request.</div>
+          <% } else { %>
+            <div class="med-grid" id="availableMedGrid">
+              <% availableMedicines.forEach(m => { %>
+                <div class="med-card"
+                     data-search="<%= (m.medicine_name + ' ' + (m.generic_name || '') + ' ' + (m.batch_number || '')).toLowerCase() %>"
+                     data-type="<%= (m.medicine_type || '').toLowerCase() %>">
+                  <div>
+                    <% const imgSrc = '/uploads/' + (m.medicine_image_front || m.image); %>
+                    <img src="<%= imgSrc %>" alt="<%= m.medicine_name %>" class="med-thumb" onclick="openZoomModal('<%= imgSrc %>')">
+                    <div style="margin-top:10px; display:flex; justify-content:space-between; align-items:flex-start; gap:8px;">
+                      <div>
+                        <strong style="font-size:16px;"><%= m.medicine_name %></strong>
+                        <% if (m.strength) { %> · <span class="meta"><strong><%= m.strength %></strong></span><% } %>
+                        <% if (m.generic_name) { %><div class="meta"><%= m.generic_name %></div><% } %>
+                      </div>
+                      <span class="badge badge-green">Available: <%= m.available_qty %></span>
+                    </div>
+
+                    <div class="meta" style="margin-top:8px; line-height:1.55;">
+                      Category: <strong><%= m.medicine_type || 'N/A' %></strong><br>
+                      Expiry: <strong><%= m.expiry_date ? new Date(m.expiry_date).toISOString().slice(0, 10) : 'N/A' %></strong><br>
+                      Batch: <strong><%= m.batch_number || 'Not specified' %></strong><br>
+                      Packaging: <strong><%= m.packaging_condition || 'sealed' %></strong><br>
+                      Verification: <span class="badge badge-blue"><%= m.verification_status || 'APPROVED' %></span>
+                    </div>
+                  </div>
+
+                  <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:6px;">
+                    <button type="button" class="btn soft" onclick='openMedDetail(<%- JSON.stringify({
+                      id: m.id,
+                      medicine_name: m.medicine_name,
+                      generic_name: m.generic_name,
+                      strength: m.strength,
+                      medicine_type: m.medicine_type,
+                      manufacturer: m.manufacturer,
+                      available_qty: m.available_qty,
+                      quantity: m.quantity,
+                      expiry_date: m.expiry_date ? new Date(m.expiry_date).toISOString().slice(0, 10) : "",
+                      batch_number: m.batch_number,
+                      packaging_condition: m.packaging_condition,
+                      verification_status: m.verification_status,
+                      verification_level: m.verification_level,
+                      verification_remarks: m.verification_remarks,
+                      donor_name: m.donor_name,
+                      description: m.description,
+                      front_img: m.medicine_image_front || m.image,
+                      back_img: m.medicine_image_back,
+                      my_request_status: m.my_request_status
+                    }) %>)'>View Details &amp; Request</button>
+
+                    <% if (m.my_request_status) { %>
+                      <span class="badge badge-amber" style="align-self:center;">Requested (<%= m.my_request_status %>)</span>
+                    <% } %>
+                  </div>
+                </div>
+              <% }) %>
+            </div>
+          <% } %>
+        </div>
+      </section>
+
+      <!-- E. MY REQUESTS -->
+      <section id="myrequests" class="tab-section" style="display:none;">
+        <div class="card">
+          <h2 style="margin-top:0;">My Medicine Requests</h2>
+          <div class="toolbar">
+            <select id="reqStatusFilter" class="select" onchange="filterMyRequests()">
+              <option value="">All Statuses</option>
+              <option value="pending">Pending</option>
+              <option value="approved">Approved</option>
+              <option value="completed">Completed</option>
+              <option value="rejected">Rejected</option>
+            </select>
+          </div>
+
+          <% if (myRequests.length === 0) { %>
+            <div class="empty-state">No medicine requests submitted yet.</div>
+          <% } else { %>
+            <div class="table-wrap">
+              <table id="myRequestsTable">
+                <thead>
+                  <tr>
+                    <th>Medicine</th>
+                    <th>Requested Qty</th>
+                    <th>Request Date</th>
+                    <th>Status</th>
+                    <th>Fulfillment</th>
+                    <th>Reason / Admin Remarks</th>
+                    <th>Donor / Action</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <% myRequests.forEach(r => { %>
+                    <tr data-status="<%= r.status %>">
+                      <td>
+                        <strong><%= r.medicine_name %></strong>
+                        <% if (r.strength) { %> · <%= r.strength %><% } %>
+                        <div class="meta">Batch: <%= r.batch_number || 'N/A' %> · Exp: <%= r.expiry_date ? new Date(r.expiry_date).toISOString().slice(0, 10) : 'N/A' %></div>
+                      </td>
+                      <td><strong><%= r.quantity %></strong></td>
+                      <td><%= r.request_date ? new Date(r.request_date).toLocaleDateString() : '' %></td>
+                      <td>
+                        <% if (r.status === 'approved') { %><span class="badge badge-blue">Approved</span>
+                        <% } else if (r.status === 'completed') { %><span class="badge badge-green">Completed</span>
+                        <% } else if (r.status === 'rejected') { %><span class="badge badge-red">Rejected</span>
+                        <% } else { %><span class="badge badge-amber">Pending</span><% } %>
+                      </td>
+                      <td><%= r.fulfillment_status || r.status %></td>
+                      <td>
+                        <% if (r.reason) { %><div class="meta"><strong>Purpose:</strong> <%= r.reason %></div><% } %>
+                        <% if (r.admin_remarks) { %><div style="font-size:12px; color:#065f46;"><strong>Admin:</strong> <%= r.admin_remarks %></div><% } %>
+                        <% if (r.status === 'rejected' && r.rejection_reason) { %><div style="font-size:12px; color:#991b1b;"><strong>Rejected:</strong> <%= r.rejection_reason %></div><% } %>
+                      </td>
+                      <td>
+                        <% if (r.status === 'approved' || r.status === 'completed') { %>
+                          <div class="meta">
+                            Donor: <strong><%= r.donor_name || 'N/A' %></strong><br>
+                            <% if (r.donor_phone) { %>Tel: <%= r.donor_phone %><br><% } %>
+                            <% if (r.donor_address) { %><%= r.donor_address %><% } %>
+                          </div>
+                        <% } %>
+                        <% if (r.status === 'approved' && r.fulfillment_status !== 'received') { %>
+                          <form action="/ngo/requests/<%= r.id %>/receive" method="POST" style="margin-top:6px;" onsubmit="return confirm('Confirm receipt of this medicine?');">
+                            <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                            <input type="number" name="received_quantity" min="1" max="<%= r.quantity %>" value="<%= r.quantity %>" class="input" style="width:80px; padding:4px 6px;">
+                            <button type="submit" class="btn primary" style="margin-top:4px;">Confirm Receipt</button>
+                          </form>
+                        <% } else if (r.fulfillment_status === 'received') { %>
+                          <span class="badge badge-green">Received (<%= r.received_quantity || r.quantity %>)</span>
+                        <% } %>
+                      </td>
+                    </tr>
+                  <% }) %>
+                </tbody>
+              </table>
+            </div>
+          <% } %>
+        </div>
+      </section>
+
+      <!-- F. RECEIVED MEDICINES & DISTRIBUTION RECORDS -->
+      <section id="distributions" class="tab-section" style="display:none;">
+        <div class="card">
+          <h2 style="margin-top:0;">Received Medicines &amp; Beneficiary Stock</h2>
+          <% if (receivedMedicines.length === 0) { %>
+            <div class="empty-state">No received medicines yet. Once an approved request is marked as received, it will appear here for beneficiary distribution tracking.</div>
+          <% } else { %>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Medicine</th>
+                    <th>Received Qty</th>
+                    <th>Distributed Qty</th>
+                    <th>Remaining Qty</th>
+                    <th>Received Date</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <% receivedMedicines.forEach(rm => { %>
+                    <tr>
+                      <td>
+                        <strong><%= rm.medicine_name %></strong>
+                        <% if (rm.strength) { %> · <%= rm.strength %><% } %>
+                        <div class="meta">Batch: <%= rm.batch_number || 'N/A' %></div>
+                      </td>
+                      <td><%= rm.received_qty %></td>
+                      <td><%= rm.distributed_qty %></td>
+                      <td><strong><%= rm.remaining_qty %></strong></td>
+                      <td><%= rm.received_at ? new Date(rm.received_at).toLocaleDateString() : (rm.fulfilled_at ? new Date(rm.fulfilled_at).toLocaleDateString() : 'Confirmed') %></td>
+                    </tr>
+                  <% }) %>
+                </tbody>
+              </table>
+            </div>
+
+            <div class="card" style="margin-top:16px; background:var(--soft);">
+              <h3 style="margin-top:0;">Record Beneficiary Distribution</h3>
+              <form action="/ngo/distributions" method="POST" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(180px, 1fr)); gap:10px;">
+                <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                <select name="request_id" class="select" required>
+                  <option value="">Select Received Medicine *</option>
+                  <% receivedMedicines.filter(rm => rm.remaining_qty > 0).forEach(rm => { %>
+                    <option value="<%= rm.id %>"><%= rm.medicine_name %> (Remaining: <%= rm.remaining_qty %>)</option>
+                  <% }) %>
+                </select>
+                <input type="number" name="distributed_quantity" min="1" placeholder="Quantity Distributed *" class="input" required>
+                <input type="date" name="distribution_date" class="input" value="<%= new Date().toISOString().slice(0, 10) %>" required>
+                <input type="text" name="beneficiary_info" placeholder="Beneficiary / Camp / Patient Note" class="input">
+                <input type="text" name="notes" placeholder="Additional remarks" class="input">
+                <button type="submit" class="btn primary">Save Distribution Record</button>
+              </form>
+            </div>
+          <% } %>
+        </div>
+
+        <div class="card">
+          <h3 style="margin-top:0;">Distribution History</h3>
+          <% if (distributions.length === 0) { %>
+            <div class="empty-state">No distribution records logged yet.</div>
+          <% } else { %>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Date</th>
+                    <th>Medicine</th>
+                    <th>Distributed Qty</th>
+                    <th>Beneficiary / Camp</th>
+                    <th>Notes</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <% distributions.forEach(d => { %>
+                    <tr>
+                      <td><%= d.distribution_date ? new Date(d.distribution_date).toISOString().slice(0, 10) : '' %></td>
+                      <td><strong><%= d.medicine_name %></strong> <% if (d.strength) { %>· <%= d.strength %><% } %></td>
+                      <td><strong><%= d.distributed_quantity %></strong></td>
+                      <td><%= d.beneficiary_info || '-' %></td>
+                      <td><%= d.notes || '-' %></td>
+                    </tr>
+                  <% }) %>
+                </tbody>
+              </table>
+            </div>
+          <% } %>
+        </div>
+      </section>
+
+      <!-- PROFILE -->
+      <section id="profile" class="tab-section" style="display:none;">
+        <div class="card">
+          <h2 style="margin-top:0;">NGO Profile</h2>
+          <p><strong>NGO ID:</strong> <%= user.ngo_id %></p>
+          <p><strong>NGO Name:</strong> <%= user.ngo_name %></p>
+          <p><strong>Registration No:</strong> <%= user.registration_number %></p>
+          <p><strong>Contact Person:</strong> <%= user.contact_person %></p>
+          <p><strong>Email:</strong> <%= user.email %></p>
+          <p><strong>Phone:</strong> <%= user.phone %></p>
+          <p><strong>Address:</strong> <%= user.address %></p>
+          <p><strong>Verification Status:</strong> <strong><%= user.status %></strong></p>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- C & D. MEDICINE DETAILS + REQUEST MODAL -->
+  <div id="medDetailModal" class="modal-backdrop" onclick="if(event.target===this) closeMedDetail()">
+    <div class="modal-box">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+        <h2 id="mdTitle" style="margin:0;">Medicine Details</h2>
+        <button type="button" class="btn" onclick="closeMedDetail()">Close</button>
+      </div>
+      <div id="mdBody"></div>
     </div>
+  </div>
 
+  <!-- IMAGE ZOOM MODAL -->
+  <div id="zoomModal" class="modal-backdrop" onclick="this.style.display='none'">
+    <img id="zoomModalImg" src="" alt="Zoomed medicine photo" style="max-width:95%; max-height:90vh; border-radius:12px; background:#fff;">
+  </div>
 
-    <!-- 🔥 PROFILE (NEW ADD) -->
-    <div id="profile" class="card" style="display:none;">
-      <h3>NGO Profile</h3>
+  <script>
+    const NGO_IS_APPROVED = <%= user.status === 'approved' ? 'true' : 'false' %>;
+    const CSRF_TOKEN = '<%= csrfToken %>';
 
-      <p><strong>NGO Name:</strong>
-        <%= user.ngo_name %>
-      </p>
-      <p><strong>Registration No:</strong>
-        <%= user.registration_number %>
-      </p>
-      <p><strong>Email:</strong>
-        <%= user.email %>
-      </p>
-      <p><strong>Phone:</strong>
-        <%= user.phone %>
-      </p>
-      <p><strong>Address:</strong>
-        <%= user.address %>
-      </p>
-    </div>
+    function toggleMobileSidebar() {
+      const nav = document.getElementById('sidebarNav');
+      if (nav) nav.classList.toggle('open');
+    }
 
+    function toggleMobileStats() {
+      const grid = document.getElementById('statsGrid');
+      const arrow = document.getElementById('mobileStatsArrow');
+      if (!grid) return;
+      const shown = grid.classList.toggle('show-mobile');
+      if (arrow) arrow.textContent = shown ? 'Hide ▴' : 'Show ▾';
+    }
 
-    <script>
+    function showTab(tabId, btn) {
+      document.querySelectorAll('.tab-section').forEach(sec => sec.style.display = 'none');
+      document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+      const target = document.getElementById(tabId);
+      if (target) target.style.display = 'block';
+      if (btn) btn.classList.add('active');
+      const nav = document.getElementById('sidebarNav');
+      if (nav) nav.classList.remove('open');
+    }
 
-function showTab(tabId, btn){
+    function triggerNav(tabId) {
+      const btn = [...document.querySelectorAll('.nav-btn')].find(b => (b.getAttribute('onclick') || '').includes("'" + tabId + "'"));
+      showTab(tabId, btn);
+    }
 
-    // hide all sections
-    document.getElementById('requests').style.display = "none";
-    document.getElementById('approved').style.display = "none";
-    document.getElementById('completed').style.display = "none";
-    document.getElementById('stock').style.display = "none";
-    document.getElementById('profile').style.display = "none";
+    function filterAvailableMedicines() {
+      const q = (document.getElementById('medSearchInput').value || '').toLowerCase().trim();
+      const t = (document.getElementById('medTypeFilter').value || '').toLowerCase().trim();
+      document.querySelectorAll('#availableMedGrid .med-card').forEach(card => {
+        const matchQ = !q || card.dataset.search.includes(q);
+        const matchT = !t || card.dataset.type.includes(t);
+        card.style.display = (matchQ && matchT) ? 'flex' : 'none';
+      });
+    }
 
-    // remove active
-    document.querySelectorAll('.tab').forEach(t=>{
-        t.classList.remove('active');
-    });
+    function filterMyRequests() {
+      const s = document.getElementById('reqStatusFilter').value;
+      document.querySelectorAll('#myRequestsTable tbody tr').forEach(tr => {
+        tr.style.display = (!s || tr.dataset.status === s) ? '' : 'none';
+      });
+    }
 
-    // show selected
-    document.getElementById(tabId).style.display = "block";
+    function openZoomModal(src) {
+      document.getElementById('zoomModalImg').src = src;
+      document.getElementById('zoomModal').style.display = 'flex';
+    }
 
-    // active add
-    btn.classList.add('active');
-}
+    function escapeHtml(str) {
+      return String(str || '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    }
 
-// Show errors/success from query params
-window.addEventListener('DOMContentLoaded', () => {
-    const urlParams = new URLSearchParams(window.location.search);
-    const errorMsg = urlParams.get('error');
-    if (errorMsg) alert(errorMsg);
-});
+    function openMedDetail(m) {
+      document.getElementById('mdTitle').textContent = m.medicine_name + (m.strength ? ' · ' + m.strength : '');
+      const photosHtml = `
+        <div style="display:flex; gap:10px; flex-wrap:wrap; margin-bottom:12px;">
+          ${m.front_img ? `<img src="/uploads/${escapeHtml(m.front_img)}" style="height:130px; border-radius:10px; border:1px solid #e2e8f0; cursor:zoom-in;" onclick="openZoomModal('/uploads/${escapeHtml(m.front_img)}')">` : ''}
+          ${m.back_img ? `<img src="/uploads/${escapeHtml(m.back_img)}" style="height:130px; border-radius:10px; border:1px solid #e2e8f0; cursor:zoom-in;" onclick="openZoomModal('/uploads/${escapeHtml(m.back_img)}')">` : ''}
+        </div>
+      `;
 
-async function revalidateNgoSession() {
-    document.body.style.visibility = "hidden";
-    try {
-        const res = await fetch("/api/ngo/session", {
-            method: "GET",
-            credentials: "same-origin",
-            cache: "no-store",
-            headers: { "Accept": "application/json" }
+      const infoHtml = `
+        <div style="background:#f7fcff; padding:12px; border-radius:12px; border:1px solid #dbeafe; font-size:13px; line-height:1.6; margin-bottom:14px;">
+          <strong>Generic Name:</strong> ${escapeHtml(m.generic_name || 'N/A')}<br>
+          <strong>Category / Type:</strong> ${escapeHtml(m.medicine_type || 'N/A')}<br>
+          <strong>Manufacturer:</strong> ${escapeHtml(m.manufacturer || 'N/A')}<br>
+          <strong>Batch Number:</strong> ${escapeHtml(m.batch_number || 'Not specified')}<br>
+          <strong>Expiry Date:</strong> ${escapeHtml(m.expiry_date || 'N/A')}<br>
+          <strong>Packaging Condition:</strong> ${escapeHtml(m.packaging_condition || 'sealed')}<br>
+          <strong>Available Quantity:</strong> <strong>${Number(m.available_qty)}</strong> (of ${Number(m.quantity)} donated)<br>
+          <strong>Verification:</strong> ${escapeHtml(m.verification_status || 'APPROVED BY ADMIN')} (${escapeHtml(m.verification_level || 'Verified')})<br>
+          ${m.verification_remarks ? `<strong>Admin Remarks:</strong> ${escapeHtml(m.verification_remarks)}<br>` : ''}
+          ${m.description ? `<strong>Donor Notes:</strong> ${escapeHtml(m.description)}<br>` : ''}
+        </div>
+      `;
+
+      let actionHtml = '';
+      if (!NGO_IS_APPROVED) {
+        actionHtml = `<div class="alert alert-warn">Your NGO must be verified &amp; approved before requesting medicines.</div>`;
+      } else if (m.my_request_status) {
+        actionHtml = `<div class="alert alert-success">You have already requested this medicine (Status: <strong>${escapeHtml(m.my_request_status)}</strong>).</div>`;
+      } else if (Number(m.available_qty) <= 0) {
+        actionHtml = `<div class="alert alert-error">No remaining quantity available.</div>`;
+      } else {
+        actionHtml = `
+          <form action="/send-request/${Number(m.id)}" method="POST" onsubmit="return confirm('Submit medicine request?');">
+            <input type="hidden" name="_csrf" value="${CSRF_TOKEN}">
+            <div style="display:grid; gap:10px;">
+              <div>
+                <label style="font-size:13px; font-weight:600;">Required Quantity (Max: ${Number(m.available_qty)})</label>
+                <input type="number" name="quantity" min="1" max="${Number(m.available_qty)}" value="${Number(m.available_qty)}" class="input" style="width:100%; margin-top:4px;" required>
+              </div>
+              <div>
+                <label style="font-size:13px; font-weight:600;">Reason / Beneficiary Purpose</label>
+                <textarea name="reason" rows="2" placeholder="Explain medical camp or beneficiary need..." class="input" style="width:100%; margin-top:4px;" required></textarea>
+              </div>
+              <button type="submit" class="btn primary">Submit Medicine Request</button>
+            </div>
+          </form>
+        `;
+      }
+
+      document.getElementById('mdBody').innerHTML = photosHtml + infoHtml + actionHtml;
+      document.getElementById('medDetailModal').style.display = 'flex';
+    }
+
+    function closeMedDetail() {
+      document.getElementById('medDetailModal').style.display = 'none';
+    }
+
+    async function revalidateNgoSession() {
+      document.body.style.visibility = 'hidden';
+      try {
+        const res = await fetch('/api/ngo/session', {
+          method: 'GET',
+          credentials: 'same-origin',
+          cache: 'no-store',
+          headers: { 'Accept': 'application/json' }
         });
         if (!res.ok) {
-            document.body.innerHTML = "";
-            window.location.replace("/usersLogin");
-            return;
+          document.body.innerHTML = '';
+          window.location.replace('/usersLogin?role=ngo');
+          return;
         }
-        document.body.style.visibility = "visible";
-    } catch (err) {
-        document.body.innerHTML = "";
-        window.location.replace("/usersLogin");
+        document.body.style.visibility = 'visible';
+      } catch (err) {
+        document.body.innerHTML = '';
+        window.location.replace('/usersLogin?role=ngo');
+      }
     }
-}
 
-window.addEventListener("pageshow", (event) => {
-    const navEntries = window.performance && performance.getEntriesByType
-        ? performance.getEntriesByType("navigation")
+    window.addEventListener('pageshow', (event) => {
+      const navEntries = window.performance && performance.getEntriesByType
+        ? performance.getEntriesByType('navigation')
         : [];
-    const isBackForward = navEntries.length > 0 && navEntries[0].type === "back_forward";
-    if (event.persisted || isBackForward) {
+      const isBackForward = navEntries.length > 0 && navEntries[0].type === 'back_forward';
+      if (event.persisted || isBackForward) {
         revalidateNgoSession();
-    }
-});
-
-
-</script>
-
-    <script>
-      const $ = s => document.querySelector(s);
-      const $$ = s => [...document.querySelectorAll(s)];
-
-      // function renderRequests() {
-      //   $('#view').innerHTML = `
-      //     <div class="card">
-      //       <div class="row">
-      //         <div>
-      //           <div><strong><!-- med name --></strong> · <span class="meta">× <!-- qty --></span></div>
-      //           <div class="meta">Expiry: <!-- expiry --></div>
-      //           <div class="meta">Donor: <!-- donor name --></div>
-      //         </div>
-      //         <div class="meta">#ID</div>
-      //       </div>
-      //     </div>
-
-      //     <div class="card" style="margin-top:-6px; border-top:0; border-top-left-radius:0; border-top-right-radius:0">
-      //       <button class="btn primary">Approve</button>
-      //       <button class="btn">Reject</button>
-      //     </div>
-      //   `;
-      // }
-
-      function renderApproved() {
-        $('#view').innerHTML = `<div class="card">No data</div>`;
       }
+    });
+  </script>
 
-      function renderCompleted() {
-        $('#view').innerHTML = `<div class="card">No data</div>`;
-      }
-
-      // function renderStock() {
-      //   $('#view').innerHTML = `
-      //     <div class="table">
-      //       <div class="thead">
-      //         <div>Medicine</div><div>Total</div><div>Batches</div>
-      //       </div>
-      //       <div class="trow">
-      //         <div><strong><!-- med --></strong></div>
-      //         <div><!-- total --></div>
-      //         <div><!-- batch --></div>
-      //       </div>
-      //     </div>
-      //   `;
-      // }
-
-      // /* tabs */
-      // $$('.tab').forEach(tab => {
-      //   tab.onclick = () => {
-      //     $$('.tab').forEach(t => t.classList.remove('active'));
-      //     tab.classList.add('active');
-
-      //     if (tab.dataset.tab === 'requests') renderRequests();
-      //     else if (tab.dataset.tab === 'approved') renderApproved();
-      //     else if (tab.dataset.tab === 'completed') renderCompleted();
-      //     else renderStock();
-      //   };
-      // });
-
-      // /* default */
-      // renderRequests();
-    </script>
-
-
-
-<%- include('partials/siteFooter') %>
+  <%- include('partials/siteFooter') %>
 </body>
 
 </html>

@@ -46,6 +46,7 @@
 
 <body>
     
+    <main class="cc-main-content">
     <div class="login-box">
 
         <h2>CureChain Admin</h2>
@@ -73,9 +74,11 @@
 
 <head>
     <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Admin Login</title>
 
     <style>
+        * { box-sizing: border-box; }
 
         body{
             font-family: Arial;
@@ -83,9 +86,10 @@
         }
 
         .login-box{
-            width:350px;
+            width: calc(100% - 32px);
+            max-width: 380px;
             margin:80px auto;
-            padding:30px;
+            padding:26px 22px;
             background:white;
             border-radius:15px;
             box-shadow:0 0 10px rgba(0,0,0,0.1);
@@ -152,6 +156,7 @@
         </svg>
     </a>
 
+    <main class="cc-main-content">
     <div class="login-box">
 
         <h2>
@@ -182,6 +187,7 @@
         </form>
 
     </div>
+    </main>
 
     <script>
         window.addEventListener('DOMContentLoaded', () => {

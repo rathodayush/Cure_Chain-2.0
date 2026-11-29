@@ -9,23 +9,194 @@
 
   <style>
     :root {
+      --accent: #00BFFF;
       --primary: #8bd7f0;
-      --ink: #1f2937;
-      --border: #e5e7eb;
+      --bg: #EBF5FF;
+      --ink: #0f172a;
+      --muted: #475569;
+      --border: #dbeafe;
       --soft: #f7fcff;
       --radius: 14px;
     }
 
-    * {
-      box-sizing: border-box
-    }
+    * { box-sizing: border-box; }
 
     body {
       margin: 0;
-      font-family: system-ui, Segoe UI, Roboto, Inter, Arial, sans-serif;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Inter, Arial, sans-serif;
       color: var(--ink);
-      background: #EBF5FF;
+      background: var(--bg);
     }
+
+    .app-shell {
+      display: flex;
+      flex: 1 0 auto;
+      width: 100%;
+    }
+
+    .sidebar {
+      width: 250px;
+      background: #ffffff;
+      border-right: 1px solid var(--border);
+      padding: 20px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .brand {
+      padding: 8px 10px 14px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 8px;
+    }
+
+    .brand-title { font-size: 20px; font-weight: 800; color: var(--accent); margin: 0; }
+    .brand-sub { font-size: 12px; color: var(--muted); margin: 2px 0 0; }
+
+    .nav-btn {
+      width: 100%;
+      text-align: left;
+      border: 1px solid transparent;
+      background: transparent;
+      padding: 10px 12px;
+      border-radius: 10px;
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--ink);
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .nav-btn:hover { background: var(--soft); }
+    .nav-btn.active { background: var(--primary); color: #064255; font-weight: 700; }
+
+    .nav-badge {
+      background: rgba(6, 66, 85, 0.12);
+      color: #064255;
+      font-size: 11px;
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-weight: 700;
+    }
+
+    .main {
+      flex: 1;
+      padding: 20px;
+      max-width: 1220px;
+      width: 100%;
+      margin: 0 auto;
+    }
+
+    .topbar {
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 18px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .topbar h1 { margin: 0; font-size: 20px; }
+    .topbar h1 span { color: var(--accent); }
+    .meta { font-size: 13px; color: var(--muted); }
+
+    .alert {
+      padding: 12px 14px;
+      border-radius: 12px;
+      margin-bottom: 14px;
+      font-size: 14px;
+      border: 1px solid;
+    }
+    .alert-error { background: #fef2f2; border-color: #fecaca; color: #991b1b; }
+    .alert-success { background: #ecfdf5; border-color: #a7f3d0; color: #065f46; }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(165px, 1fr));
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+
+    .stat-box {
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px 14px;
+    }
+
+    .stat-box .t { font-size: 12px; color: var(--muted); }
+    .stat-box .v { font-size: 22px; font-weight: 800; color: #064255; margin-top: 4px; }
+
+    .card {
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      margin-bottom: 14px;
+    }
+
+    .input, .select {
+      width: 100%;
+      padding: 9px 12px;
+      margin-bottom: 10px;
+      border-radius: 10px;
+      border: 1px solid #cbd5e1;
+      font-size: 14px;
+      background: #fff;
+    }
+
+    .toolbar {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+      align-items: center;
+    }
+    .toolbar .input, .toolbar .select { margin-bottom: 0; width: auto; }
+    .toolbar .input-grow { flex: 1; min-width: 200px; }
+
+    .btn {
+      border: 1px solid var(--primary);
+      background: #ffffff;
+      color: #064255;
+      padding: 8px 14px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-block;
+    }
+
+    .btn.primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+    }
+
+    .btn.soft {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #064255;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+    }
+    .badge-green { background: #dcfce7; color: #166534; }
+    .badge-amber { background: #fef3c7; color: #92400e; }
+    .badge-red { background: #fee2e2; color: #991b1b; }
+    .badge-blue { background: #e0f2fe; color: #075985; }
 
     .cc-suggest-box {
       border: 1px solid #cbd5e1;
@@ -37,15 +208,15 @@
       overflow-y: auto;
       display: none;
     }
+
     .cc-suggest-item {
       padding: 8px 12px;
       cursor: pointer;
       border-bottom: 1px solid #f1f5f9;
       font-size: 14px;
     }
-    .cc-suggest-item:hover {
-      background: #f0f9ff;
-    }
+    .cc-suggest-item:hover { background: #f0f9ff; }
+
     .cc-drop-zone {
       border: 2px dashed #cbd5e1;
       border-radius: 12px;
@@ -54,481 +225,527 @@
       cursor: pointer;
       background: #f8fafc;
       margin-bottom: 8px;
+      font-size: 13px;
+      color: var(--muted);
     }
-    .cc-drop-zone:hover {
-      border-color: #00BFFF;
+    .cc-drop-zone:hover { border-color: var(--accent); }
+
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { padding: 10px 12px; border-bottom: 1px solid #e2e8f0; text-align: left; vertical-align: top; }
+    th { background: var(--soft); color: #064255; font-weight: 700; white-space: nowrap; }
+
+    .empty-state {
+      text-align: center;
+      padding: 26px 16px;
+      color: var(--muted);
+      background: var(--soft);
+      border-radius: 12px;
+      border: 1px dashed var(--border);
     }
 
-    .wrap {
-      max-width: 980px;
-      margin: 0 auto;
+    .modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.7);
+      z-index: 9999;
+      align-items: center;
+      justify-content: center;
       padding: 16px;
     }
 
-    /* HEADER SAME NGO */
-    .banner {
-      background: var(--primary);
-      color: #064255;
-      padding: 10px 14px;
-      border-radius: 12px;
-    }
-
-    .banner h1 {
-      margin: 0;
-      font-size: 20px;
-    }
-
-    /* STRIP SAME NGO */
-    .strip {
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 8px;
-      margin: 12px 0;
-    }
-
-    .box {
-      background: var(--soft);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 10px 12px;
-    }
-
-    .box .t {
-      font-size: 12px;
-      opacity: .8;
-    }
-
-    .box .v {
-      font-weight: 700;
-      font-size: 18px;
-      margin-top: 4px;
-    }
-
-    /* TABS SAME NGO */
-    .tabs {
+    .sidebar-nav {
       display: flex;
+      flex-direction: column;
       gap: 6px;
-      flex-wrap: wrap;
-      margin: 8px 0 12px;
     }
 
-    .tab {
+    .mobile-menu-toggle {
+      display: none;
       border: 1px solid var(--border);
-      background: #fff;
-      border-radius: 999px;
-      padding: 7px 12px;
-      font-size: 14px;
-      cursor: pointer;
-    }
-
-    .tab.active {
-      background: var(--primary);
-      border-color: var(--primary);
-    }
-
-    /* CARD SAME NGO */
-    .card {
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 12px;
-      margin-bottom: 8px;
-      background: #fff;
-    }
-
-    /* INPUT */
-    .input {
-      width: 100%;
-      padding: 10px;
-      margin-bottom: 10px;
-      border-radius: 10px;
-      border: 1px solid var(--border);
-      font-size: 14px;
-    }
-
-    /* BUTTON SAME NGO */
-    .btn {
-      margin: 4px;
-      border: 1px solid var(--primary);
-      background: #fff;
-      color: #05516a;
-      padding: 8px 12px;
-      border-radius: 10px;
-      cursor: pointer;
-    }
-
-    .btn.primary {
-      background: var(--primary);
+      background: #f8fafc;
       color: #064255;
+      border-radius: 10px;
+      padding: 6px 11px;
+      font-size: 18px;
+      line-height: 1;
+      cursor: pointer;
+      align-items: center;
+      justify-content: center;
     }
 
-    @media (max-width:720px) {
-      .strip {
-        grid-template-columns: repeat(2, 1fr)
+    .mobile-stats-toggle {
+      display: none;
+      width: 100%;
+      border: 1px solid var(--border);
+      background: #ffffff;
+      color: #064255;
+      border-radius: 12px;
+      padding: 10px 14px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      margin-bottom: 10px;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    @media (max-width: 860px) {
+      .app-shell { flex-direction: column; }
+      .sidebar {
+        width: 100%;
+        border-right: none;
+        border-bottom: 1px solid var(--border);
+        padding: 10px 12px;
+        position: relative;
+        z-index: 100;
       }
+      .brand {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        width: 100%;
+        margin-bottom: 0;
+        padding: 2px 2px 4px;
+        border-bottom: none;
+      }
+      .brand img { max-width: 130px !important; }
+      .brand-sub { font-size: 11px; margin-top: 2px !important; }
+      .mobile-menu-toggle { display: inline-flex; }
+      .sidebar-nav {
+        display: none;
+        position: absolute;
+        top: 100%;
+        left: 0;
+        right: 0;
+        background: #ffffff;
+        padding: 10px 12px 14px;
+        border-top: 1px solid var(--border);
+        border-bottom: 1px solid var(--border);
+        box-shadow: 0 12px 28px rgba(15, 23, 42, 0.14);
+        z-index: 1000;
+      }
+      .sidebar-nav.open { display: flex; }
+      .nav-btn { width: 100%; justify-content: space-between; padding: 9px 12px; font-size: 14px; }
+      .main { padding: 12px; }
+      .mobile-stats-toggle { display: flex; }
+      .stats-grid { display: none; grid-template-columns: repeat(2, 1fr); }
+      .stats-grid.show-mobile { display: grid; }
+      .toolbar .input, .toolbar .select { width: 100%; }
     }
   </style>
 </head>
 
 <body>
-
-  <div class="wrap">
-
-    <!-- HEADER -->
-    <div class="banner"
-      style="background-color:#e5e7eb; display:flex; justify-content:space-between; align-items:center; padding:12px; border-radius:12px;">
-
-      <!-- 🔹 LEFT SIDE -->
-      <div>
-        <h1 style="margin-top: -10px;">
-          <span style="color:#00BFFF; font-weight:600;">CureChain</span> · Donor Dashboard
-        </h1>
-
-        <p style="margin:4px 0 0 0;">
-          Medicine Donation & Request Portal
-        </p>
+  <div class="app-shell">
+    <!-- SIDEBAR -->
+    <aside class="sidebar">
+      <div class="brand">
+        <div>
+          <a href="/" style="display:inline-block; text-decoration:none;">
+            <img src="/assest/CureChain__2_-removebg-preview.png" alt="CureChain" style="width:100%; max-width:190px; height:auto; display:block;">
+          </a>
+          <p class="brand-sub" style="margin-top:6px;">Donate Medicine Save Life</p>
+        </div>
+        <button type="button" class="mobile-menu-toggle" aria-label="Toggle Menu" onclick="toggleMobileSidebar()">☰</button>
       </div>
 
-      <!-- 🔹 RIGHT SIDE -->
-      <div style="text-align:right;">
-        <p style="margin:0;">
-          Welcome, <strong>
-            <%= user.name %>
-          </strong> 👋
-        </p>
+      <div class="sidebar-nav" id="sidebarNav">
+        <button class="nav-btn active" onclick="showTab('donate', this)">
+          <span>Donate Medicine</span>
+        </button>
+        <button class="nav-btn" onclick="showTab('mydonations', this)">
+          <span>My Donations</span>
+          <span class="nav-badge"><%= medicines.length %></span>
+        </button>
+        <button class="nav-btn" onclick="showTab('requested', this)">
+          <span>NGO Requests</span>
+          <span class="nav-badge"><%= requestedMedicines.length %></span>
+        </button>
+        <button class="nav-btn" onclick="showTab('completed', this)">
+          <span>Transferred / History</span>
+          <span class="nav-badge"><%= completedDonations.length %></span>
+        </button>
+        <button class="nav-btn" onclick="showTab('profile', this)">
+          <span>Donor Profile</span>
+        </button>
+      </div>
+    </aside>
 
-        <!-- LOGOUT BUTTON -->
-        <form action="/logout" method="POST" style="margin-top:5px;">
+    <!-- MAIN CONTENT -->
+    <main class="main">
+      <div class="topbar">
+        <div>
+          <h1>Donor Dashboard</h1>
+          <div class="meta">Welcome, <strong><%= user.name %></strong> (<%= user.donor_id %>) · <span class="badge badge-green">Verified Donor</span></div>
+        </div>
+        <form action="/logout" method="POST" style="margin:0;">
           <input type="hidden" name="_csrf" value="<%= csrfToken %>">
-          <button class="btn">Logout</button>
+          <button type="submit" class="btn">Logout</button>
         </form>
       </div>
 
-    </div>
-
-    <!-- STRIP -->
-    <div class="strip">
-      <div class="box">
-        <div class="t">Total Donations</div>
-        <div class="v"><%= medicines.length %></div>
-      </div>
-      <div class="box">
-        <div class="t">Pending</div>
-        <div class="v"><%= medicines.filter(m => m.status === 'pending').length %></div>
-      </div>
-      <div class="box">
-        <div class="t">Approved</div>
-        <div class="v"><%= medicines.filter(m => m.status === 'approved').length %></div>
-      </div>
-      <div class="box">
-        <div class="t">Requested</div>
-        <div class="v"><%= requestedMedicines.length %></div>
-      </div>
-    </div>
-
-    <!-- TABS -->
-    <div class="tabs">
-      <button class="tab active" onclick="showTab('donate', this)">Donate</button>
-      <button class="tab" onclick="showTab('mydonations', this)">My Donations</button>
-      <button class="tab" onclick="showTab('requested', this)">Requested Medicines</button>
-      <button class="tab" onclick="showTab('completed', this)">completed</button>
-
-      <button class="tab" onclick="showTab('profile', this)">Profile</button>
-    </div>
-
-    <!-- DONATE -->
-    <div id="donate" class="card">
-      <h3>Donate Medicine (Smart Verification)</h3>
       <% if (typeof query !== 'undefined' && query.error) { %>
-        <div class="card" style="background:#fef2f2;border-color:#fecaca;color:#991b1b;"><%= query.error %></div>
+        <div class="alert alert-error"><%= query.error %></div>
       <% } %>
       <% if (typeof query !== 'undefined' && query.success) { %>
-        <div class="card" style="background:#ecfdf5;border-color:#a7f3d0;color:#065f46;"><%= query.success %></div>
+        <div class="alert alert-success"><%= query.success %></div>
       <% } %>
 
-      <form id="smartDonateForm" action="/donate" method="POST" enctype="multipart/form-data">
-        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
-        <input type="hidden" id="catalogIdInput" name="catalog_id" value="">
-        <input type="hidden" id="preloadedFrontInput" name="preloaded_front_image" value="">
-        <input type="hidden" id="preloadedBackInput" name="preloaded_back_image" value="">
-
-        <label style="font-size:13px;font-weight:600;">1. Search &amp; Select Verified Medicine</label>
-        <input class="input" id="medSearchInput" name="med" placeholder="Type brand or generic medicine name (e.g. Dolo 650, Paracetamol)..." autocomplete="off" required>
-        <div id="medSuggestionsBox" class="cc-suggest-box"></div>
-        <div id="selectedMedBanner" class="card" style="display:none;background:#f0f9ff;border-color:#8bd7f0;font-size:13px;"></div>
-        <div id="manualReviewWrap" style="display:none;margin-bottom:10px;font-size:13px;background:#fffbeb;padding:8px;border-radius:8px;border:1px solid #fde68a;">
-          <label><input type="checkbox" id="manualReviewCheck" name="manual_review_requested" value="1"> Submit unverified medicine name for manual Admin review</label>
+      <!-- STATS OVERVIEW -->
+      <button type="button" class="mobile-stats-toggle" id="mobileStatsToggle" onclick="toggleMobileStats()">
+        <span>Overview Stats</span>
+        <span id="mobileStatsArrow">Show ▾</span>
+      </button>
+      <div class="stats-grid" id="statsGrid">
+        <div class="stat-box">
+          <div class="t">Total Donations</div>
+          <div class="v"><%= medicines.length %></div>
         </div>
-
-        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:8px;">
-          <div>
-            <label style="font-size:12px;font-weight:600;">Strength</label>
-            <select class="input" id="strengthSelect" name="strength">
-              <option value="">Select or enter strength</option>
-            </select>
-          </div>
-          <div>
-            <label style="font-size:12px;font-weight:600;">Medicine Type</label>
-            <input class="input" id="medTypeInput" name="type" placeholder="Tablet / Capsule / Syrup" required>
-          </div>
-          <div>
-            <label style="font-size:12px;font-weight:600;">Quantity</label>
-            <input class="input" name="qty" type="number" min="1" placeholder="Quantity" required>
-          </div>
-          <div>
-            <label style="font-size:12px;font-weight:600;">Expiry Date (Min <%= typeof minShelfLifeMonths !== 'undefined' ? minShelfLifeMonths : 5 %> months ahead)</label>
-            <input class="input" id="expDateInput" name="exp" type="date" required>
-            <div id="expFeedback" style="font-size:12px;margin-top:-6px;margin-bottom:8px;"></div>
-          </div>
+        <div class="stat-box">
+          <div class="t">Pending Verification</div>
+          <div class="v"><%= medicines.filter(m => m.status === 'pending').length %></div>
         </div>
-
-        <label style="font-size:12px;font-weight:600;">Packaging Condition</label>
-        <select class="input" name="packaging_condition" required>
-          <option value="sealed">Sealed Original Packaging</option>
-          <option value="unopened_blister">Unopened Blister Pack</option>
-          <option value="opened">Opened / Partially Used (Not Accepted)</option>
-          <option value="damaged">Damaged / Tampered (Not Accepted)</option>
-        </select>
-
-        <textarea class="input" name="desc" placeholder="Medicine Description &amp; Storage Condition" required></textarea>
-
-        <div style="background:#f7fcff;border:1px solid #cdeefa;border-radius:10px;padding:10px;margin-bottom:10px;font-size:12px;color:#064255;">
-          <strong>Photo Tips:</strong> Photograph medicine strip/box in bright, even lighting on a flat surface so the medicine name, strength, batch number, and expiry date are clearly readable. (JPG, JPEG, PNG, WEBP · Max 5 MB)
+        <div class="stat-box">
+          <div class="t">Approved Medicines</div>
+          <div class="v"><%= medicines.filter(m => m.status === 'approved').length %></div>
         </div>
+        <div class="stat-box">
+          <div class="t">Rejected</div>
+          <div class="v"><%= medicines.filter(m => m.status === 'rejected').length %></div>
+        </div>
+        <div class="stat-box">
+          <div class="t">NGO Requests</div>
+          <div class="v"><%= requestedMedicines.length %></div>
+        </div>
+        <div class="stat-box">
+          <div class="t">Transferred</div>
+          <div class="v"><%= completedDonations.length %></div>
+        </div>
+      </div>
 
-        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;">
-          <div>
-            <label style="font-size:12px;font-weight:600;">Front Packaging Photo (Required)</label>
-            <div id="frontDropZone" class="cc-drop-zone">
-              Drag &amp; drop or click to upload Front Photo
-              <input type="file" id="frontImageInput" name="image_front" accept=".jpg,.jpeg,.png,.webp" style="display:none;">
+      <!-- 1. DONATE MEDICINE -->
+      <section id="donate" class="tab-section card">
+        <h2 style="margin-top:0;">Donate Medicine (Smart Verification)</h2>
+        <p class="meta">Search our verified medicine catalog, upload clear front &amp; back packaging photos, and run OCR verification before submitting.</p>
+
+        <form id="smartDonateForm" action="/donate" method="POST" enctype="multipart/form-data">
+          <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+          <input type="hidden" id="catalogIdInput" name="catalog_id" value="">
+          <input type="hidden" id="preloadedFrontInput" name="preloaded_front_image" value="">
+          <input type="hidden" id="preloadedBackInput" name="preloaded_back_image" value="">
+
+          <label style="font-size:13px;font-weight:600;display:block;margin-bottom:4px;">1. Search &amp; Select Verified Medicine</label>
+          <input class="input" id="medSearchInput" name="med" placeholder="Type brand or generic medicine name (e.g. Dolo 650, Paracetamol, Pantocid)..." autocomplete="off" required>
+          <div id="medSuggestionsBox" class="cc-suggest-box"></div>
+          <div id="selectedMedBanner" class="card" style="display:none;background:#f0f9ff;border-color:#8bd7f0;font-size:13px;"></div>
+          <div id="manualReviewWrap" style="display:none;margin-bottom:10px;font-size:13px;background:#fffbeb;padding:10px;border-radius:10px;border:1px solid #fde68a;">
+            <label><input type="checkbox" id="manualReviewCheck" name="manual_review_requested" value="1"> Submit unverified medicine name for manual Admin review</label>
+          </div>
+
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;">
+            <div>
+              <label style="font-size:12px;font-weight:600;display:block;margin-bottom:4px;">Strength</label>
+              <select class="input" id="strengthSelect" name="strength">
+                <option value="">Select or enter strength</option>
+              </select>
             </div>
-            <img id="frontPreviewImg" style="display:none;max-width:100%;max-height:150px;border-radius:8px;margin-bottom:6px;">
-            <div id="frontQualityMsg" style="font-size:12px;"></div>
-            <button type="button" id="frontRetakeBtn" class="btn" style="display:none;font-size:12px;padding:4px 8px;">Retake / Remove</button>
-          </div>
-          <div>
-            <label style="font-size:12px;font-weight:600;">Back Packaging Photo (Optional / Expiry &amp; Batch)</label>
-            <div id="backDropZone" class="cc-drop-zone">
-              Drag &amp; drop or click to upload Back Photo
-              <input type="file" id="backImageInput" name="image_back" accept=".jpg,.jpeg,.png,.webp" style="display:none;">
+            <div>
+              <label style="font-size:12px;font-weight:600;display:block;margin-bottom:4px;">Medicine Type</label>
+              <input class="input" id="medTypeInput" name="type" placeholder="Tablet / Capsule / Syrup" required>
             </div>
-            <img id="backPreviewImg" style="display:none;max-width:100%;max-height:150px;border-radius:8px;margin-bottom:6px;">
-            <div id="backQualityMsg" style="font-size:12px;"></div>
-            <button type="button" id="backRetakeBtn" class="btn" style="display:none;font-size:12px;padding:4px 8px;">Retake / Remove</button>
+            <div>
+              <label style="font-size:12px;font-weight:600;display:block;margin-bottom:4px;">Quantity</label>
+              <input class="input" name="qty" type="number" min="1" placeholder="Quantity" required>
+            </div>
+            <div>
+              <label style="font-size:12px;font-weight:600;display:block;margin-bottom:4px;">Expiry Date (Min <%= typeof minShelfLifeMonths !== 'undefined' ? minShelfLifeMonths : 5 %> months ahead)</label>
+              <input class="input" id="expDateInput" name="exp" type="date" required>
+              <div id="expFeedback" style="font-size:12px;margin-top:-6px;margin-bottom:8px;"></div>
+            </div>
           </div>
+
+          <label style="font-size:12px;font-weight:600;display:block;margin-bottom:4px;">Packaging Condition</label>
+          <select class="input" name="packaging_condition" required>
+            <option value="sealed">Sealed Original Packaging</option>
+            <option value="unopened_blister">Unopened Blister Pack</option>
+            <option value="opened">Opened / Partially Used (Not Accepted)</option>
+            <option value="damaged">Damaged / Tampered (Not Accepted)</option>
+          </select>
+
+          <label style="font-size:12px;font-weight:600;display:block;margin-bottom:4px;">Description &amp; Storage Condition</label>
+          <textarea class="input" name="desc" rows="2" placeholder="Medicine Description &amp; Storage Condition (e.g. Stored in cool, dry place)" required></textarea>
+
+          <div style="background:var(--soft);border:1px solid #cdeefa;border-radius:10px;padding:10px 12px;margin-bottom:12px;font-size:12px;color:#064255;">
+            <strong>Photo Tips:</strong> Photograph medicine strip/box in bright, even lighting on a flat surface so the medicine name, strength, batch number, and expiry date are clearly readable. (JPG, JPEG, PNG, WEBP · Max 5 MB)
+          </div>
+
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;">
+            <div>
+              <label style="font-size:12px;font-weight:600;display:block;margin-bottom:4px;">Front Packaging Photo (Required)</label>
+              <div id="frontDropZone" class="cc-drop-zone">
+                Drag &amp; drop or click to upload Front Photo
+                <input type="file" id="frontImageInput" name="image_front" accept=".jpg,.jpeg,.png,.webp" style="display:none;">
+              </div>
+              <img id="frontPreviewImg" style="display:none;max-width:100%;max-height:150px;border-radius:8px;margin-bottom:6px;">
+              <div id="frontQualityMsg" style="font-size:12px;"></div>
+              <button type="button" id="frontRetakeBtn" class="btn" style="display:none;font-size:12px;padding:4px 8px;">Retake / Remove</button>
+            </div>
+            <div>
+              <label style="font-size:12px;font-weight:600;display:block;margin-bottom:4px;">Back Packaging Photo (Optional / Expiry &amp; Batch)</label>
+              <div id="backDropZone" class="cc-drop-zone">
+                Drag &amp; drop or click to upload Back Photo
+                <input type="file" id="backImageInput" name="image_back" accept=".jpg,.jpeg,.png,.webp" style="display:none;">
+              </div>
+              <img id="backPreviewImg" style="display:none;max-width:100%;max-height:150px;border-radius:8px;margin-bottom:6px;">
+              <div id="backQualityMsg" style="font-size:12px;"></div>
+              <button type="button" id="backRetakeBtn" class="btn" style="display:none;font-size:12px;padding:4px 8px;">Retake / Remove</button>
+            </div>
+          </div>
+
+          <div style="margin:12px 0;">
+            <button type="button" id="runOcrBtn" class="btn soft">Run OCR &amp; Expiry Verification</button>
+            <span id="ocrLoadingSpinner" style="display:none;font-size:13px;color:#05516a;margin-left:8px;">Analyzing packaging with OCR...</span>
+          </div>
+
+          <div id="ocrResultsPanel" class="card" style="display:none;background:var(--soft);border-color:var(--primary);"></div>
+
+          <label style="display:block;font-size:13px;margin:12px 0;">
+            <input type="checkbox" name="safety_confirmed" required>
+            I confirm this medicine is unused, unopened, undamaged, unexpired, and legally eligible for donation.
+          </label>
+
+          <button id="submitDonationBtn" type="submit" class="btn primary">Submit Donation</button>
+        </form>
+      </section>
+
+      <!-- 2. MY DONATIONS -->
+      <section id="mydonations" class="tab-section card" style="display:none;">
+        <h2 style="margin-top:0;">My Submitted Donations</h2>
+        <div class="toolbar">
+          <input type="text" id="donorMedSearch" class="input input-grow" placeholder="Search medicine name or batch..." oninput="filterDonorDonations()">
+          <select id="donorMedStatus" class="select" onchange="filterDonorDonations()">
+            <option value="">All Statuses</option>
+            <option value="pending">Pending</option>
+            <option value="approved">Approved</option>
+            <option value="rejected">Rejected</option>
+          </select>
         </div>
 
-        <div style="margin:10px 0;">
-          <button type="button" id="runOcrBtn" class="btn" style="border-color:#00BFFF;color:#064255;font-weight:600;">Run OCR &amp; Expiry Verification</button>
-          <span id="ocrLoadingSpinner" style="display:none;font-size:13px;color:#05516a;margin-left:8px;">Analyzing packaging with OCR...</span>
-        </div>
+        <% if (medicines.length === 0) { %>
+          <div class="empty-state">No donations submitted yet. Use "Donate Medicine" to contribute!</div>
+        <% } else { %>
+          <% medicines.forEach(m => { %>
+            <div class="card donor-med-card"
+                 data-search="<%= ((m.medicine_name || '') + ' ' + (m.generic_name || '') + ' ' + (m.batch_number || '')).toLowerCase() %>"
+                 data-status="<%= m.status %>">
+              <div style="display:flex; gap:14px; flex-wrap:wrap; align-items:flex-start;">
+                <% if (m.medicine_image_front || m.image) { %>
+                  <img src="/uploads/<%= m.medicine_image_front || m.image %>" width="110" style="border-radius:10px; border:1px solid #e2e8f0; cursor:zoom-in;" onclick="openZoomModal('/uploads/<%= m.medicine_image_front || m.image %>')">
+                <% } %>
+                <% if (m.medicine_image_back) { %>
+                  <img src="/uploads/<%= m.medicine_image_back %>" width="110" style="border-radius:10px; border:1px solid #e2e8f0; cursor:zoom-in;" onclick="openZoomModal('/uploads/<%= m.medicine_image_back %>')">
+                <% } %>
+                <div style="flex:1; min-width:220px;">
+                  <div style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:8px;">
+                    <div>
+                      <strong style="font-size:16px;"><%= m.medicine_name %></strong>
+                      <% if (m.generic_name) { %> (<%= m.generic_name %>)<% } %>
+                      <% if (m.strength) { %> · <strong><%= m.strength %></strong><% } %>
+                    </div>
+                    <% if (m.status === 'approved') { %><span class="badge badge-green">Approved</span>
+                    <% } else if (m.status === 'rejected') { %><span class="badge badge-red">Rejected</span>
+                    <% } else { %><span class="badge badge-amber">Pending Verification</span><% } %>
+                  </div>
 
-        <div id="ocrResultsPanel" class="card" style="display:none;background:#f7fcff;border-color:#8bd7f0;"></div>
+                  <div class="meta" style="margin-top:6px; line-height:1.6;">
+                    Type: <strong><%= m.medicine_type || 'N/A' %></strong> |
+                    Packaging: <strong><%= m.packaging_condition || 'sealed' %></strong> |
+                    Quantity: <strong><%= m.quantity %></strong><br>
+                    Batch: <strong><%= m.batch_number || 'Not specified' %></strong> |
+                    Expiry: <strong><%= m.expiry_date ? new Date(m.expiry_date).toISOString().slice(0, 10) : 'N/A' %></strong><br>
+                    Verification Status: <strong><%= m.verification_status || m.status %></strong>
+                  </div>
 
-        <label style="display:block;font-size:13px;margin:10px 0;">
-          <input type="checkbox" name="safety_confirmed" required>
-          I confirm this medicine is unused, unopened, undamaged, unexpired, and legally eligible for donation.
-        </label>
-
-        <button id="submitDonationBtn" class="btn primary">Submit Donation</button>
-      </form>
-    </div>
-
-    <!-- MY DONATIONS -->
-    <div id="mydonations" class="card" style="display:none;">
-      <h3>My Donations</h3>
-      <% if(medicines.length===0){ %>
-
-        <p>No donations yet</p>
-
+                  <% if (m.verification_remarks) { %>
+                    <div style="color:#065f46; font-size:13px; margin-top:6px;"><strong>Admin Remarks:</strong> <%= m.verification_remarks %></div>
+                  <% } %>
+                  <% if (m.status === 'rejected' && m.rejection_reason) { %>
+                    <div style="color:#991b1b; font-size:13px; margin-top:6px;"><strong>Rejection Reason:</strong> <%= m.rejection_reason %></div>
+                  <% } %>
+                </div>
+              </div>
+            </div>
+          <% }) %>
         <% } %>
+      </section>
 
-          <% medicines.forEach(m=> { %>
+      <!-- 3. NGO REQUESTS FOR MY DONATIONS -->
+      <section id="requested" class="tab-section card" style="display:none;">
+        <h2 style="margin-top:0;">NGO Requests for Your Donations</h2>
+        <% if (requestedMedicines.length === 0) { %>
+          <div class="empty-state">No NGOs have requested your donated medicines yet.</div>
+        <% } else { %>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Medicine</th>
+                  <th>Requested Qty</th>
+                  <th>NGO</th>
+                  <th>Status</th>
+                  <th>Fulfillment</th>
+                  <th>Admin Remarks</th>
+                  <th>Date</th>
+                </tr>
+              </thead>
+              <tbody>
+                <% requestedMedicines.forEach(r => { %>
+                  <tr>
+                    <td><strong><%= r.medicine_name %></strong></td>
+                    <td><%= r.quantity %></td>
+                    <td><%= r.ngo_name %></td>
+                    <td>
+                      <% if (r.status === 'approved') { %><span class="badge badge-blue">Approved</span>
+                      <% } else if (r.status === 'completed') { %><span class="badge badge-green">Transferred</span>
+                      <% } else if (r.status === 'rejected') { %><span class="badge badge-red">Rejected</span>
+                      <% } else { %><span class="badge badge-amber">Pending</span><% } %>
+                    </td>
+                    <td><%= r.fulfillment_status || r.status %></td>
+                    <td><%= r.admin_remarks || r.rejection_reason || '-' %></td>
+                    <td><%= r.request_date ? new Date(r.request_date).toLocaleDateString() : '' %></td>
+                  </tr>
+                <% }) %>
+              </tbody>
+            </table>
+          </div>
+        <% } %>
+      </section>
 
-            <div class="card">
+      <!-- 4. COMPLETED / TRANSFERRED DONATIONS -->
+      <section id="completed" class="tab-section card" style="display:none;">
+        <h2 style="margin-top:0;">Successfully Transferred Donations</h2>
+        <% if (completedDonations.length === 0) { %>
+          <div class="empty-state">No completed transfers yet.</div>
+        <% } else { %>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Medicine</th>
+                  <th>Transferred Qty</th>
+                  <th>Receiving NGO</th>
+                  <th>Status</th>
+                  <th>Received Date</th>
+                </tr>
+              </thead>
+              <tbody>
+                <% completedDonations.forEach(c => { %>
+                  <tr>
+                    <td><strong><%= c.medicine_name %></strong></td>
+                    <td><%= c.quantity %></td>
+                    <td><%= c.ngo_name %></td>
+                    <td><span class="badge badge-green">Successfully Transferred</span></td>
+                    <td><%= c.received_at ? new Date(c.received_at).toLocaleDateString() : 'Confirmed' %></td>
+                  </tr>
+                <% }) %>
+              </tbody>
+            </table>
+          </div>
+        <% } %>
+      </section>
 
-              <img src="/uploads/<%= m.image %>" width="120" style="border-radius:10px;">
+      <!-- 5. PROFILE -->
+      <section id="profile" class="tab-section card" style="display:none;">
+        <h2 style="margin-top:0;">Donor Profile</h2>
+        <p><strong>Donor ID:</strong> <%= user.donor_id %></p>
+        <p><strong>Name:</strong> <%= user.name %></p>
+        <p><strong>Email:</strong> <%= user.email %></p>
+        <p><strong>Phone:</strong> <%= user.phone %></p>
+        <p><strong>Address:</strong> <%= user.address %></p>
+        <p><strong>Age:</strong> <%= user.age %></p>
+      </section>
+    </main>
+  </div>
 
-              <p>
-                <strong>
-                  <%= m.medicine_name %>
-                </strong>
-              </p>
-
-              <p>Type : <%= m.medicine_type %>
-              </p>
-
-              <p>Quantity : <%= m.quantity %>
-              </p>
-
-              <p>Expiry : <%= m.expiry_date %>
-              </p>
-
-              <p>Verification : <strong><%= m.verification_status || m.status %></strong>
-              </p>
-              <% if (m.status === 'rejected' && m.rejection_reason) { %>
-                <p style="color:#991b1b; font-size:13px;">Reason: <%= m.rejection_reason %></p>
-              <% } %>
-
-            </div>
-
-            <% }) %>
-    </div>
-
-    <!-- REQUESTED -->
-    <div id="requested" class="card" style="display:none;">
-
-    <h3>Requested Medicines</h3>
-
-    <% requestedMedicines.forEach(r => { %>
-
-        <div class="card">
-
-            <h3>
-                <%= r.medicine_name %>
-            </h3>
-
-            <p>
-                Quantity : <%= r.quantity %>
-            </p>
-
-            <p>
-                NGO : <%= r.ngo_name %>
-            </p>
-
-            <p>
-                Status : <%= r.status %>
-            </p>
-
-        </div>
-
-    <% }) %>
-
-</div>
-
-    <!-- COMPLETED -->
-    <div id="completed" class="card" style="display:none;">
-      <h3>Completed Donations</h3>
-
-      <% if (completedDonations.length === 0) { %>
-        <p>No completed donations yet.</p>
-      <% } %>
-
-      <% completedDonations.forEach(c => { %>
-        <div class="card">
-          <h3><%= c.medicine_name %></h3>
-          <p>Quantity : <%= c.quantity %></p>
-          <p>NGO : <%= c.ngo_name %></p>
-          <p style="color: green; font-weight: bold;">✅ Completed</p>
-        </div>
-      <% }) %>
-    </div>
-
-    <!-- PROFILE -->
-    <div id="profile" class="card" style="display:none;">
-      <h3>Profile</h3>
-      <p><strong>Name: </strong>
-        <%= user.name %>
-      </p>
-      <p><strong>Email: </strong>
-        <%= user.email %>
-      </p>
-      <p><strong>Phone: </strong>
-        <%= user.phone %>
-      </p>
-      <p><strong>Address: </strong>
-        <%= user.address %>
-      </p>
-      <p><strong>Age: </strong>
-        <%= user.age %>
-      </p>
-    </div>
-
+  <!-- IMAGE ZOOM MODAL -->
+  <div id="zoomModal" class="modal-backdrop" onclick="this.style.display='none'">
+    <img id="zoomModalImg" src="" alt="Zoomed medicine photo" style="max-width:95%; max-height:90vh; border-radius:12px; background:#fff;">
   </div>
 
   <script>
-
-function showTab(tabId, btn) {
-
-    // sirf main sections hide honge
-    document.getElementById('donate').style.display = "none";
-    document.getElementById('mydonations').style.display = "none";
-    document.getElementById('requested').style.display = "none";
-    document.getElementById('completed').style.display = "none";
-    document.getElementById('profile').style.display = "none";
-
-    // active tab remove
-    document.querySelectorAll('.tab').forEach(t => {
-        t.classList.remove('active');
-    });
-
-    // selected section show
-    document.getElementById(tabId).style.display = "block";
-
-    // active button
-    btn.classList.add('active');
-};
-
-function validateForm() {
-
-    const email = document.getElementById("email").value;
-
-    const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
-
-    if (!emailPattern.test(email)) {
-        alert("Please enter a valid email");
-        return false;
+    function toggleMobileSidebar() {
+      const nav = document.getElementById('sidebarNav');
+      if (nav) nav.classList.toggle('open');
     }
 
-    return true;
-}
-
-window.addEventListener('DOMContentLoaded', () => {
-    const urlParams = new URLSearchParams(window.location.search);
-    const errorMsg = urlParams.get('error');
-    const successMsg = urlParams.get('success');
-    if (errorMsg) {
-        alert(errorMsg);
+    function toggleMobileStats() {
+      const grid = document.getElementById('statsGrid');
+      const arrow = document.getElementById('mobileStatsArrow');
+      if (!grid) return;
+      const shown = grid.classList.toggle('show-mobile');
+      if (arrow) arrow.textContent = shown ? 'Hide ▴' : 'Show ▾';
     }
-    if (successMsg) {
-        alert(successMsg);
-    }
-});
 
-async function revalidateDonorSession() {
-    document.body.style.visibility = "hidden";
-    try {
-        const res = await fetch("/api/donor/session", {
-            method: "GET",
-            credentials: "same-origin",
-            cache: "no-store",
-            headers: { "Accept": "application/json" }
+    function showTab(tabId, btn) {
+      document.querySelectorAll('.tab-section').forEach(sec => sec.style.display = 'none');
+      document.querySelectorAll('.nav-btn').forEach(t => t.classList.remove('active'));
+      const target = document.getElementById(tabId);
+      if (target) target.style.display = 'block';
+      if (btn) btn.classList.add('active');
+      const nav = document.getElementById('sidebarNav');
+      if (nav) nav.classList.remove('open');
+    }
+
+    function filterDonorDonations() {
+      const q = (document.getElementById('donorMedSearch').value || '').toLowerCase().trim();
+      const s = document.getElementById('donorMedStatus').value;
+      document.querySelectorAll('.donor-med-card').forEach(card => {
+        const matchQ = !q || card.dataset.search.includes(q);
+        const matchS = !s || card.dataset.status === s;
+        card.style.display = (matchQ && matchS) ? 'block' : 'none';
+      });
+    }
+
+    function openZoomModal(src) {
+      document.getElementById('zoomModalImg').src = src;
+      document.getElementById('zoomModal').style.display = 'flex';
+    }
+
+    async function revalidateDonorSession() {
+      document.body.style.visibility = 'hidden';
+      try {
+        const res = await fetch('/api/donor/session', {
+          method: 'GET',
+          credentials: 'same-origin',
+          cache: 'no-store',
+          headers: { 'Accept': 'application/json' }
         });
         if (!res.ok) {
-            document.body.innerHTML = "";
-            window.location.replace("/usersLogin");
-            return;
+          document.body.innerHTML = '';
+          window.location.replace('/usersLogin?role=donor');
+          return;
         }
-        document.body.style.visibility = "visible";
-    } catch (err) {
-        document.body.innerHTML = "";
-        window.location.replace("/usersLogin");
+        document.body.style.visibility = 'visible';
+      } catch (err) {
+        document.body.innerHTML = '';
+        window.location.replace('/usersLogin?role=donor');
+      }
     }
-}
 
-window.addEventListener("pageshow", (event) => {
-    const navEntries = window.performance && performance.getEntriesByType
-        ? performance.getEntriesByType("navigation")
+    window.addEventListener('pageshow', (event) => {
+      const navEntries = window.performance && performance.getEntriesByType
+        ? performance.getEntriesByType('navigation')
         : [];
-    const isBackForward = navEntries.length > 0 && navEntries[0].type === "back_forward";
-    if (event.persisted || isBackForward) {
+      const isBackForward = navEntries.length > 0 && navEntries[0].type === 'back_forward';
+      if (event.persisted || isBackForward) {
         revalidateDonorSession();
-    }
-});
-
-</script>
-<script src="/donor-medicine-verify.js"></script>
-<%- include('partials/siteFooter') %>
+      }
+    });
+  </script>
+  <script src="/donor-medicine-verify.js"></script>
+  <%- include('partials/siteFooter') %>
 </body>
 
 </html>
