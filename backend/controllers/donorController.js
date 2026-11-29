@@ -17,27 +17,37 @@ exports.getDashboard = async (req, res) => {
         );
 
         const [requestedMedicines] = await promisePool.query(
-            `SELECT requests.status,
+            `SELECT requests.id,
+                    requests.status,
+                    requests.fulfillment_status,
+                    requests.admin_remarks,
+                    requests.rejection_reason,
+                    requests.request_date,
                     medicines.medicine_name,
-                    medicines.quantity,
-                    ngos.ngo_name
-             FROM requests
-             JOIN medicines ON requests.medicine_id = medicines.id
-             JOIN ngos ON requests.ngo_id = ngos.ngo_id
-             WHERE medicines.donor_id = ?`,
-            [donor_id]
-        );
-
-        const [completedDonations] = await promisePool.query(
-            `SELECT requests.status,
-                    medicines.medicine_name,
-                    medicines.quantity,
+                    COALESCE(requests.quantity, medicines.quantity) AS quantity,
                     ngos.ngo_name
              FROM requests
              JOIN medicines ON requests.medicine_id = medicines.id
              JOIN ngos ON requests.ngo_id = ngos.ngo_id
              WHERE medicines.donor_id = ?
-               AND requests.status = 'completed'`,
+             ORDER BY requests.id DESC`,
+            [donor_id]
+        );
+
+        const [completedDonations] = await promisePool.query(
+            `SELECT requests.id,
+                    requests.status,
+                    requests.fulfillment_status,
+                    requests.received_at,
+                    medicines.medicine_name,
+                    COALESCE(requests.received_quantity, requests.quantity, medicines.quantity) AS quantity,
+                    ngos.ngo_name
+             FROM requests
+             JOIN medicines ON requests.medicine_id = medicines.id
+             JOIN ngos ON requests.ngo_id = ngos.ngo_id
+             WHERE medicines.donor_id = ?
+               AND (requests.status = 'completed' OR requests.fulfillment_status = 'received')
+             ORDER BY requests.id DESC`,
             [donor_id]
         );
 

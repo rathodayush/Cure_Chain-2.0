@@ -29,24 +29,67 @@ exports.getDashboard = async (req, res) => {
             [knowledgeMedicines],
             [duplicateGroups]
         ] = await Promise.all([
-            promisePool.query('SELECT * FROM ngos'),
-            promisePool.query('SELECT * FROM donors'),
             promisePool.query(
-                `SELECT medicines.*, donors.name
+                `SELECT n.*,
+                        COALESCE(req_stats.total_requests, 0) AS total_requests,
+                        COALESCE(req_stats.approved_requests, 0) AS approved_requests,
+                        COALESCE(req_stats.completed_requests, 0) AS completed_requests
+                 FROM ngos n
+                 LEFT JOIN (
+                     SELECT ngo_id,
+                            COUNT(*) AS total_requests,
+                            SUM(CASE WHEN status = 'approved' THEN 1 ELSE 0 END) AS approved_requests,
+                            SUM(CASE WHEN status = 'completed' THEN 1 ELSE 0 END) AS completed_requests
+                     FROM requests
+                     GROUP BY ngo_id
+                 ) req_stats ON n.ngo_id = req_stats.ngo_id
+                 ORDER BY n.id DESC`
+            ),
+            promisePool.query('SELECT * FROM donors ORDER BY id DESC'),
+            promisePool.query(
+                `SELECT medicines.*,
+                        donors.name,
+                        donors.email AS donor_email,
+                        donors.phone AS donor_phone,
+                        COALESCE(alloc.allocated_qty, 0) AS allocated_qty,
+                        GREATEST(medicines.quantity - COALESCE(alloc.allocated_qty, 0), 0) AS available_qty
                  FROM medicines
                  LEFT JOIN donors ON medicines.donor_id = donors.donor_id
+                 LEFT JOIN (
+                     SELECT medicine_id, COALESCE(SUM(quantity), 0) AS allocated_qty
+                     FROM requests
+                     WHERE status IN ('approved', 'completed')
+                     GROUP BY medicine_id
+                 ) alloc ON medicines.id = alloc.medicine_id
                  ORDER BY medicines.id DESC`
             ),
             promisePool.query(
                 `SELECT requests.*,
                         medicines.medicine_name,
-                        medicines.quantity,
+                        medicines.generic_name,
+                        medicines.strength,
+                        medicines.batch_number,
+                        medicines.expiry_date,
+                        medicines.status AS medicine_status,
+                        medicines.quantity AS total_med_quantity,
+                        GREATEST(medicines.quantity - COALESCE(alloc.allocated_qty, 0), 0) AS available_qty,
                         donors.name AS donor_name,
-                        ngos.ngo_name
+                        donors.phone AS donor_phone,
+                        ngos.ngo_name,
+                        ngos.email AS ngo_email,
+                        ngos.phone AS ngo_phone,
+                        ngos.status AS ngo_status
                  FROM requests
                  JOIN medicines ON requests.medicine_id = medicines.id
-                 JOIN donors ON medicines.donor_id = donors.donor_id
-                 JOIN ngos ON requests.ngo_id = ngos.ngo_id`
+                 LEFT JOIN donors ON medicines.donor_id = donors.donor_id
+                 JOIN ngos ON requests.ngo_id = ngos.ngo_id
+                 LEFT JOIN (
+                     SELECT medicine_id, COALESCE(SUM(quantity), 0) AS allocated_qty
+                     FROM requests
+                     WHERE status IN ('approved', 'completed')
+                     GROUP BY medicine_id
+                 ) alloc ON medicines.id = alloc.medicine_id
+                 ORDER BY requests.id DESC`
             ),
             getDatabaseStats(),
             promisePool.query('SELECT * FROM medicine_sync_logs ORDER BY id DESC LIMIT 20'),
@@ -74,12 +117,35 @@ exports.getDashboard = async (req, res) => {
             return { ...m, parsedOcr };
         });
 
+        const nowDate = new Date();
+        const overview = {
+            totalDonors: donors.length,
+            pendingDonors: donors.filter(d => d.status === 'pending').length,
+            approvedDonors: donors.filter(d => d.status === 'approved').length,
+            totalNgos: ngos.length,
+            pendingNgos: ngos.filter(n => n.status === 'pending').length,
+            approvedNgos: ngos.filter(n => n.status === 'approved').length,
+            suspendedNgos: ngos.filter(n => n.status === 'suspended').length,
+            totalDonations: parsedMedicines.length,
+            pendingMedicines: parsedMedicines.filter(m => m.status === 'pending').length,
+            approvedMedicines: parsedMedicines.filter(m => m.status === 'approved').length,
+            rejectedMedicines: parsedMedicines.filter(m => m.status === 'rejected').length,
+            flaggedMedicines: parsedMedicines.filter(m => m.is_flagged && m.status === 'pending').length,
+            availableInventoryQty: parsedMedicines
+                .filter(m => m.status === 'approved' && new Date(m.expiry_date) > nowDate)
+                .reduce((sum, m) => sum + (Number(m.available_qty) || 0), 0),
+            pendingRequests: requests.filter(r => r.status === 'pending').length,
+            approvedRequests: requests.filter(r => r.status === 'approved').length,
+            completedTransfers: requests.filter(r => r.status === 'completed' || r.fulfillment_status === 'received').length
+        };
+
         res.render('mainadmin', {
             admin: req.session.admin,
             ngos,
             donors,
             medicines: parsedMedicines,
             requests,
+            overview,
             medStats,
             syncLogs,
             unknownRequests,
@@ -113,24 +179,48 @@ exports.rejectDonor = async (req, res) => {
 
 exports.approveNgo = async (req, res) => {
     try {
-        await promisePool.query("UPDATE ngos SET status = 'approved' WHERE ngo_id = ?", [req.params.id]);
+        await promisePool.query(
+            "UPDATE ngos SET status = 'approved', rejection_reason = NULL WHERE ngo_id = ?",
+            [req.params.id]
+        );
     } catch (err) {
         console.error('Approve NGO error:', err.message);
+        return res.redirect('/admindass?error=' + encodeURIComponent('Failed to approve NGO.'));
     }
-    res.redirect('/admindass');
+    res.redirect('/admindass?success=' + encodeURIComponent('NGO verified and approved.'));
 };
 
 exports.rejectNgo = async (req, res) => {
+    const reason = String((req.body && req.body.reason) || 'Verification documents rejected by admin.').trim().slice(0, 500);
     try {
-        await promisePool.query("UPDATE ngos SET status = 'rejected' WHERE ngo_id = ?", [req.params.id]);
+        await promisePool.query(
+            "UPDATE ngos SET status = 'rejected', rejection_reason = ? WHERE ngo_id = ?",
+            [reason, req.params.id]
+        );
     } catch (err) {
         console.error('Reject NGO error:', err.message);
+        return res.redirect('/admindass?error=' + encodeURIComponent('Failed to reject NGO.'));
     }
-    res.redirect('/admindass');
+    res.redirect('/admindass?success=' + encodeURIComponent('NGO verification rejected.'));
+};
+
+exports.suspendNgo = async (req, res) => {
+    const reason = String((req.body && req.body.reason) || 'Account suspended by administrator.').trim().slice(0, 500);
+    try {
+        await promisePool.query(
+            "UPDATE ngos SET status = 'suspended', rejection_reason = ? WHERE ngo_id = ?",
+            [reason, req.params.id]
+        );
+    } catch (err) {
+        console.error('Suspend NGO error:', err.message);
+        return res.redirect('/admindass?error=' + encodeURIComponent('Failed to suspend NGO.'));
+    }
+    res.redirect('/admindass?success=' + encodeURIComponent('NGO account suspended.'));
 };
 
 exports.approveMedicine = async (req, res) => {
     const adminId = req.session.admin && req.session.admin.admin_id;
+    const remarks = String((req.body && req.body.remarks) || '').trim().slice(0, 500) || null;
     try {
         const [rows] = await promisePool.query('SELECT * FROM medicines WHERE id = ?', [req.params.id]);
         if (rows.length === 0) {
@@ -143,27 +233,33 @@ exports.approveMedicine = async (req, res) => {
         if (new Date(med.expiry_date) <= new Date()) {
             return res.redirect('/admindass?error=' + encodeURIComponent('Cannot approve expired medicine.'));
         }
+        if (med.is_flagged && !remarks && req.body.confirm_flagged !== '1') {
+            return res.redirect('/admindass?error=' + encodeURIComponent('This medicine is flagged for pharmacist/regulatory review. Please add verification remarks before approving.'));
+        }
 
         await promisePool.query(
             `UPDATE medicines
              SET status = 'approved',
                  admin_review_status = 'approved',
                  verification_status = 'APPROVED BY ADMIN',
+                 verification_remarks = ?,
                  rejection_reason = NULL,
+                 is_flagged = 0,
                  reviewed_by = ?,
                  reviewed_at = NOW()
              WHERE id = ?`,
-            [adminId, req.params.id]
+            [remarks, adminId, req.params.id]
         );
     } catch (err) {
         console.error('Approve medicine error:', err.message);
+        return res.redirect('/admindass?error=' + encodeURIComponent('Failed to approve medicine.'));
     }
-    res.redirect('/admindass?success=' + encodeURIComponent('Medicine donation approved.'));
+    res.redirect('/admindass?success=' + encodeURIComponent('Medicine donation approved and added to available inventory.'));
 };
 
 exports.rejectMedicine = async (req, res) => {
     const adminId = req.session.admin && req.session.admin.admin_id;
-    const reason = String((req.body && req.body.reason) || 'Failed safety or verification check.').trim();
+    const reason = String((req.body && req.body.reason) || 'Failed safety or verification check.').trim().slice(0, 500);
     try {
         await promisePool.query(
             `UPDATE medicines
@@ -171,10 +267,11 @@ exports.rejectMedicine = async (req, res) => {
                  admin_review_status = 'rejected',
                  verification_status = 'REJECTED BY ADMIN',
                  rejection_reason = ?,
+                 verification_remarks = ?,
                  reviewed_by = ?,
                  reviewed_at = NOW()
              WHERE id = ?`,
-            [reason, adminId, req.params.id]
+            [reason, reason, adminId, req.params.id]
         );
     } catch (err) {
         console.error('Reject medicine error:', err.message);
@@ -184,40 +281,158 @@ exports.rejectMedicine = async (req, res) => {
 
 exports.flagMedicine = async (req, res) => {
     const adminId = req.session.admin && req.session.admin.admin_id;
-    const reason = String((req.body && req.body.flag_reason) || 'Flagged as suspicious by admin for further review.').trim();
+    const reason = String((req.body && req.body.flag_reason) || 'Held for pharmacist/regulatory review.').trim().slice(0, 500);
     try {
         await promisePool.query(
             `UPDATE medicines
              SET is_flagged = 1,
                  flag_reason = ?,
                  admin_review_status = 'flagged',
+                 verification_status = 'HELD FOR REVIEW',
+                 verification_remarks = ?,
                  reviewed_by = ?,
                  reviewed_at = NOW()
              WHERE id = ?`,
-            [reason, adminId, req.params.id]
+            [reason, reason, adminId, req.params.id]
         );
     } catch (err) {
         console.error('Flag medicine error:', err.message);
     }
-    res.redirect('/admindass?success=' + encodeURIComponent('Medicine submission flagged for review.'));
+    res.redirect('/admindass?success=' + encodeURIComponent('Medicine held for pharmacist/regulatory review.'));
 };
 
 exports.approveRequest = async (req, res) => {
+    const adminId = req.session.admin && req.session.admin.admin_id;
+    const remarks = String((req.body && req.body.remarks) || '').trim().slice(0, 500) || null;
+    let conn;
+
     try {
-        await promisePool.query("UPDATE requests SET status = 'approved' WHERE id = ?", [req.params.id]);
+        conn = await promisePool.getConnection();
+        await conn.beginTransaction();
+
+        const [reqRows] = await conn.query(
+            'SELECT * FROM requests WHERE id = ? FOR UPDATE',
+            [req.params.id]
+        );
+        if (reqRows.length === 0) {
+            await conn.rollback();
+            return res.redirect('/admindass?error=' + encodeURIComponent('Request not found.'));
+        }
+        const requestRow = reqRows[0];
+        if (requestRow.status !== 'pending') {
+            await conn.rollback();
+            return res.redirect('/admindass?error=' + encodeURIComponent(`Request is already ${requestRow.status}.`));
+        }
+
+        const [ngoRows] = await conn.query('SELECT status FROM ngos WHERE ngo_id = ? LIMIT 1', [requestRow.ngo_id]);
+        if (ngoRows.length === 0 || ngoRows[0].status !== 'approved') {
+            await conn.rollback();
+            return res.redirect('/admindass?error=' + encodeURIComponent('Cannot approve request: NGO is not verified/active.'));
+        }
+
+        const [medRows] = await conn.query(
+            'SELECT id, quantity, status, expiry_date FROM medicines WHERE id = ? FOR UPDATE',
+            [requestRow.medicine_id]
+        );
+        if (medRows.length === 0 || medRows[0].status !== 'approved') {
+            await conn.rollback();
+            return res.redirect('/admindass?error=' + encodeURIComponent('Medicine is not approved for distribution.'));
+        }
+        if (new Date(medRows[0].expiry_date) <= new Date()) {
+            await conn.rollback();
+            return res.redirect('/admindass?error=' + encodeURIComponent('Cannot approve request for expired medicine.'));
+        }
+
+        const [[allocRow]] = await conn.query(
+            `SELECT COALESCE(SUM(quantity), 0) AS allocated_qty
+             FROM requests
+             WHERE medicine_id = ?
+               AND status IN ('approved', 'completed')`,
+            [requestRow.medicine_id]
+        );
+        const availableQty = Math.max(Number(medRows[0].quantity) - Number(allocRow.allocated_qty || 0), 0);
+        const requestedQty = Number(requestRow.quantity || medRows[0].quantity);
+
+        if (requestedQty <= 0 || requestedQty > availableQty) {
+            await conn.rollback();
+            return res.redirect('/admindass?error=' + encodeURIComponent(`Insufficient inventory: requested ${requestedQty}, available ${availableQty}.`));
+        }
+
+        await conn.query(
+            `UPDATE requests
+             SET status = 'approved',
+                 request_status = 'approved',
+                 fulfillment_status = 'approved',
+                 admin_remarks = ?,
+                 rejection_reason = NULL,
+                 reviewed_by = ?,
+                 reviewed_at = NOW()
+             WHERE id = ?`,
+            [remarks, adminId, req.params.id]
+        );
+
+        await conn.commit();
+        return res.redirect('/admindass?success=' + encodeURIComponent('NGO medicine request approved and inventory reserved.'));
     } catch (err) {
+        if (conn) {
+            try { await conn.rollback(); } catch (e) { /* ignore */ }
+        }
         console.error('Approve request error:', err.message);
+        return res.redirect('/admindass?error=' + encodeURIComponent('Failed to approve request.'));
+    } finally {
+        if (conn) conn.release();
     }
-    res.redirect('/admindass');
 };
 
 exports.rejectRequest = async (req, res) => {
+    const adminId = req.session.admin && req.session.admin.admin_id;
+    const reason = String((req.body && req.body.reason) || 'Request declined by administrator.').trim().slice(0, 500);
     try {
-        await promisePool.query("UPDATE requests SET status = 'rejected' WHERE id = ?", [req.params.id]);
+        await promisePool.query(
+            `UPDATE requests
+             SET status = 'rejected',
+                 request_status = 'rejected',
+                 fulfillment_status = 'rejected',
+                 rejection_reason = ?,
+                 admin_remarks = ?,
+                 reviewed_by = ?,
+                 reviewed_at = NOW()
+             WHERE id = ?`,
+            [reason, reason, adminId, req.params.id]
+        );
     } catch (err) {
         console.error('Reject request error:', err.message);
+        return res.redirect('/admindass?error=' + encodeURIComponent('Failed to reject request.'));
     }
-    res.redirect('/admindass');
+    res.redirect('/admindass?success=' + encodeURIComponent('NGO medicine request rejected.'));
+};
+
+exports.completeRequest = async (req, res) => {
+    const adminId = req.session.admin && req.session.admin.admin_id;
+    const remarks = String((req.body && req.body.remarks) || '').trim().slice(0, 500) || null;
+    try {
+        const [rows] = await promisePool.query('SELECT * FROM requests WHERE id = ?', [req.params.id]);
+        if (rows.length === 0 || rows[0].status !== 'approved') {
+            return res.redirect('/admindass?error=' + encodeURIComponent('Only approved requests can be marked as fulfilled.'));
+        }
+        await promisePool.query(
+            `UPDATE requests
+             SET status = 'completed',
+                 request_status = 'completed',
+                 fulfillment_status = 'completed',
+                 fulfilled_at = NOW(),
+                 received_quantity = COALESCE(received_quantity, quantity),
+                 admin_remarks = COALESCE(?, admin_remarks),
+                 reviewed_by = ?,
+                 reviewed_at = NOW()
+             WHERE id = ?`,
+            [remarks, adminId, req.params.id]
+        );
+    } catch (err) {
+        console.error('Complete request error:', err.message);
+        return res.redirect('/admindass?error=' + encodeURIComponent('Failed to mark request as fulfilled.'));
+    }
+    res.redirect('/admindass?success=' + encodeURIComponent('Medicine handover marked as completed.'));
 };
 
 // --- Global Medicine Knowledge Database Admin Controls ---

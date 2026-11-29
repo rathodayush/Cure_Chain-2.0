@@ -11,5 +11,7 @@ router.get('/api/ngo/session', requireNGO, (req, res) => {
     res.status(200).json({ authenticated: true, ngoId: req.session.user.ngo_id });
 });
 router.post('/send-request/:id', requireNGO, ngoController.sendRequest);
+router.post('/ngo/requests/:id/receive', requireNGO, ngoController.confirmReceipt);
+router.post('/ngo/distributions', requireNGO, ngoController.addDistribution);
 
 module.exports = router;

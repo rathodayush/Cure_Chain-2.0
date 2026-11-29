@@ -248,6 +248,33 @@ async function ensureSchemaColumns() {
     await safeAlter("ALTER TABLE medicines ADD COLUMN verification_level VARCHAR(60) NOT NULL DEFAULT 'Pending Review'");
     await safeAlter('ALTER TABLE medicines ADD COLUMN knowledge_medicine_id VARCHAR(64) DEFAULT NULL');
     await safeAlter("ALTER TABLE medicines ADD COLUMN source_country VARCHAR(10) DEFAULT NULL");
+    await safeAlter('ALTER TABLE medicines ADD COLUMN verification_remarks VARCHAR(500) DEFAULT NULL');
+
+    // --- Request lifecycle & fulfillment columns ---
+    await safeAlter('ALTER TABLE requests ADD COLUMN reason TEXT DEFAULT NULL');
+    await safeAlter('ALTER TABLE requests ADD COLUMN admin_remarks VARCHAR(500) DEFAULT NULL');
+    await safeAlter("ALTER TABLE requests ADD COLUMN fulfillment_status VARCHAR(40) NOT NULL DEFAULT 'pending'");
+    await safeAlter('ALTER TABLE requests ADD COLUMN fulfilled_at DATETIME DEFAULT NULL');
+    await safeAlter('ALTER TABLE requests ADD COLUMN received_at DATETIME DEFAULT NULL');
+    await safeAlter('ALTER TABLE requests ADD COLUMN received_quantity INT DEFAULT NULL');
+
+    // --- NGO Beneficiary Distribution Records ---
+    await promisePool.query(`
+        CREATE TABLE IF NOT EXISTS ngo_distributions (
+            id INT AUTO_INCREMENT PRIMARY KEY,
+            request_id INT NOT NULL,
+            medicine_id INT NOT NULL,
+            ngo_id VARCHAR(20) NOT NULL,
+            distributed_quantity INT NOT NULL,
+            distribution_date DATE NOT NULL,
+            beneficiary_info VARCHAR(255) DEFAULT NULL,
+            notes VARCHAR(500) DEFAULT NULL,
+            created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            INDEX idx_dist_request (request_id),
+            INDEX idx_dist_ngo (ngo_id),
+            INDEX idx_dist_med (medicine_id)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+    `);
 
     // --- Brand-to-Generic Mapping / Alias Table ---
     await promisePool.query(`
