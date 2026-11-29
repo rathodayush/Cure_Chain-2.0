@@ -5,9 +5,9 @@ const app = require('./app');
 async function startServer() {
     await ensureSchemaColumns();
 
-    app.listen(config.port, () => {
-        console.log(`Cure_Chain server running on port ${config.port} (${config.nodeEnv})`);
-    });
+    app.listen(config.port, '0.0.0.0', () => {
+    console.log(`Cure_Chain server running on port ${config.port} (${config.nodeEnv})`);
+})
 }
 
 startServer().catch((err) => {
