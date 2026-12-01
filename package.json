@@ -2,9 +2,9 @@
   "name": "backup-project",
   "version": "1.0.0",
   "description": "medicine donation and request portal",
-  "main": "main.js",
+  "main": "backend/server.js",
  "scripts": {
-  "start": "node main.js"
+  "start": "node backend/server.js"
 },
   "keywords": [],
   "author": "",
